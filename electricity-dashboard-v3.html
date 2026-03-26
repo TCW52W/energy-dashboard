@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Electricity Consumption Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f8f9fc;
+  --bg2: #ffffff;
+  --bg3: #f1f4f9;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --border2: #cbd5e1;
+  --accent: #6366f1;
+  --accent2: #0ea5e9;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --pink: #ec4899;
+  --text: #1e293b;
+  --text2: #475569;
+  --text3: #94a3b8;
+  --shadow: 0 1px 4px rgba(0,0,0,0.07), 0 2px 12px rgba(0,0,0,0.04);
+  --shadow2: 0 4px 20px rgba(0,0,0,0.10);
+  --h-yellow: #fffbeb; --h-yellow-b: #fde68a; --h-yellow-t: #92400e;
+  --h-pink: #fdf2f8; --h-pink-b: #fbcfe8; --h-pink-t: #9d174d;
+  --h-green: #f0fdf4; --h-green-b: #86efac; --h-green-t: #14532d;
+  --h-blue: #eff6ff; --h-blue-b: #bfdbfe; --h-blue-t: #1e3a8a;
+  --h-gray: #f8fafc; --h-gray-b: #e2e8f0; --h-gray-t: #334155;
+  --h-purple: #faf5ff; --h-purple-b: #e9d5ff; --h-purple-t: #4c1d95;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+html{overflow-x:auto;}
+.layout{display:grid;grid-template-columns:250px 1fr;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{background:var(--bg2);border-right:2px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.logo{padding:20px 18px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#eff6ff,#fdf2f8);}
+.logo-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 12px rgba(99,102,241,0.3);}
+.logo-text{font-size:14px;font-weight:800;color:var(--text);}
+.logo-sub{font-size:10px;color:var(--text3);font-family:'Fira Code',monospace;}
+.nav-section{padding:14px 10px 6px;}
+.nav-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;padding:0 8px 8px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);transition:all .2s;margin-bottom:2px;}
+.nav-item:hover{background:var(--h-blue);color:var(--accent);}
+.nav-item.active{background:linear-gradient(135deg,#eff6ff,#f0f9ff);color:var(--accent);border:1.5px solid var(--h-blue-b);box-shadow:var(--shadow);}
+.nav-item .icon{font-size:15px;width:20px;text-align:center;}
+.sidebar-divider{height:1px;background:var(--border);margin:8px 10px;}
+
+/* MAIN */
+.main{display:flex;flex-direction:column;min-height:100vh;background:var(--bg);}
+.topbar{background:var(--bg2);border-bottom:2px solid var(--border);padding:0 24px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;box-shadow:var(--shadow);}
+.topbar-title{font-size:16px;font-weight:800;color:var(--text);}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.badge{font-size:11px;padding:4px 12px;border-radius:20px;background:var(--h-green);color:var(--h-green-t);border:1.5px solid var(--h-green-b);font-weight:700;font-family:'Fira Code',monospace;}
+.content{padding:20px 24px;flex:1;}
+
+/* FILTER BAR */
+.filter-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:var(--bg2);border:1.5px solid var(--border);border-radius:14px;padding:14px;margin-bottom:20px;box-shadow:var(--shadow);}
+.filter-group label{display:block;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;}
+select,input[type=number],input[type=text]{width:100%;background:var(--bg3);border:1.5px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:600;outline:none;cursor:pointer;transition:all .2s;}
+select:hover,select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,0.1);background:#fff;}
+select option{background:#fff;}
+
+/* KPI CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.kpi-card{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:18px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;box-shadow:var(--shadow);}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:var(--shadow2);}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--kpi-color,linear-gradient(90deg,var(--accent),var(--accent2)));}
+.kpi-icon{font-size:24px;margin-bottom:8px;}
+.kpi-label{font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;}
+.kpi-value{font-size:22px;font-weight:800;font-family:'Fira Code',monospace;color:var(--text);}
+.kpi-unit{font-size:11px;color:var(--text3);margin-left:3px;font-family:'Nunito',sans-serif;}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:4px;font-weight:600;}
+
+/* CHART PANELS */
+.chart-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;}
+.chart-grid-1{margin-bottom:18px;}
+.chart-panel{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:18px;box-shadow:var(--shadow);}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.panel-title{font-size:13px;font-weight:800;color:var(--text);}
+.panel-subtitle{font-size:11px;color:var(--text3);margin-top:2px;}
+.pill-group{display:flex;gap:4px;}
+.pill{font-size:11px;padding:4px 10px;border-radius:20px;cursor:pointer;background:var(--bg3);color:var(--text3);border:1.5px solid var(--border);transition:all .2s;font-weight:700;}
+.pill.active,.pill:hover{background:var(--h-blue);color:var(--accent);border-color:var(--h-blue-b);}
+.chart-wrap{position:relative;}
+
+/* SECTION HEADING STYLES */
+.section-head{border-radius:12px;padding:14px 18px;margin-bottom:16px;border:1.5px solid;}
+.sh-yellow{background:var(--h-yellow);border-color:var(--h-yellow-b);color:var(--h-yellow-t);}
+.sh-pink{background:var(--h-pink);border-color:var(--h-pink-b);color:var(--h-pink-t);}
+.sh-green{background:var(--h-green);border-color:var(--h-green-b);color:var(--h-green-t);}
+.sh-blue{background:var(--h-blue);border-color:var(--h-blue-b);color:var(--h-blue-t);}
+.sh-gray{background:var(--h-gray);border-color:var(--h-gray-b);color:var(--h-gray-t);}
+.sh-purple{background:var(--h-purple);border-color:var(--h-purple-b);color:var(--h-purple-t);}
+
+/* DATA ENTRY SECTION */
+.entry-section{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:var(--shadow);}
+.entry-title{font-size:16px;font-weight:800;color:var(--text);margin-bottom:3px;}
+.entry-subtitle{font-size:12px;color:var(--text3);margin-bottom:16px;font-weight:600;}
+.entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;}
+.field-group label{display:block;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px;}
+.site-address-box{background:var(--bg3);border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;font-size:12px;color:var(--text2);line-height:1.5;min-height:40px;font-weight:600;}
+.computed-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:14px;padding-top:14px;border-top:1.5px dashed var(--border);}
+.computed-cell{background:var(--h-blue);border:1.5px solid var(--h-blue-b);border-radius:10px;padding:10px 12px;}
+.computed-cell .cl{font-size:9px;color:var(--h-blue-t);font-weight:700;text-transform:uppercase;letter-spacing:.06em;}
+.computed-cell .cv{font-size:13px;font-weight:800;font-family:'Fira Code',monospace;color:var(--accent);margin-top:3px;}
+
+/* FLOOR TABS */
+.floor-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+.floor-tab{padding:7px 16px;border-radius:20px;cursor:pointer;font-size:12px;font-weight:700;border:1.5px solid var(--border);background:var(--bg3);color:var(--text2);transition:all .2s;}
+.floor-tab.active{background:var(--h-purple);color:var(--h-purple-t);border-color:var(--h-purple-b);}
+.floor-tab:hover:not(.active){background:var(--h-gray);color:var(--text);}
+
+/* BUTTONS */
+.btn{padding:9px 20px;border-radius:10px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all .2s;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 2px 8px rgba(99,102,241,0.3);}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px);box-shadow:0 4px 14px rgba(99,102,241,0.4);}
+.btn-secondary{background:var(--bg3);color:var(--text2);border:1.5px solid var(--border);}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{background:var(--h-pink);color:var(--h-pink-t);border:1.5px solid var(--h-pink-b);}
+.btn-danger:hover{background:var(--red);color:#fff;}
+.btn-warning{background:var(--h-yellow);color:var(--h-yellow-t);border:1.5px solid var(--h-yellow-b);}
+.btn-warning:hover{background:var(--amber);color:#fff;}
+.btn-sm{padding:5px 12px;font-size:11px;border-radius:7px;}
+.btn-row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;margin-top:6px;border-radius:10px;border:1.5px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:var(--h-gray);color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:9px;padding:10px 10px;text-align:left;border-bottom:1.5px solid var(--border);white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+tbody tr:hover{background:var(--h-blue);}
+tbody td{padding:9px 10px;color:var(--text2);font-size:12px;font-weight:600;white-space:nowrap;}
+tbody td:first-child{color:var(--text);font-weight:800;}
+.tag-site{display:inline-block;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700;background:var(--h-blue);color:var(--accent);}
+.tag-floor{display:inline-block;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700;background:var(--h-purple);color:var(--h-purple-t);}
+.action-btn{background:none;border:none;cursor:pointer;font-size:14px;padding:3px 6px;border-radius:6px;transition:all .2s;}
+.action-btn:hover{background:var(--h-blue);}
+
+/* COMBINED FLOOR TABLE */
+.floor-summary-grid{display:grid;grid-template-columns:repeat(3,1fr) 1.2fr;gap:10px;margin-bottom:14px;}
+.floor-summary-card{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:14px;box-shadow:var(--shadow);}
+.floor-summary-card.total-card{background:linear-gradient(135deg,#eff6ff,#f0fdf4);border-color:#bfdbfe;}
+.floor-summary-card h4{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+.floor-stat{font-size:13px;color:var(--text);font-weight:800;font-family:'Fira Code',monospace;}
+.floor-stat-lbl{font-size:10px;color:var(--text3);font-weight:600;}
+
+/* PAGES */
+.page{display:none;}.page.active{display:block;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg3);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:10px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;z-index:9999;background:var(--h-green);border:1.5px solid var(--h-green-b);color:var(--h-green-t);padding:12px 20px;border-radius:12px;font-size:13px;font-weight:700;display:none;box-shadow:var(--shadow2);animation:slideIn .3s ease;}
+@keyframes slideIn{from{transform:translateX(60px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:1000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(2px);}
+.modal-overlay.active{display:flex;}
+.modal{background:#fff;border-radius:18px;padding:24px;width:90%;max-width:700px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.15);border:1.5px solid var(--border);}
+.modal-title{font-size:16px;font-weight:800;margin-bottom:4px;}
+.modal-sub{font-size:12px;color:var(--text3);margin-bottom:18px;font-weight:600;}
+.modal-close{float:right;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text3);transition:color .2s;}
+.modal-close:hover{color:var(--red);}
+
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr);}.chart-grid-2{grid-template-columns:1fr;}.floor-summary-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:768px){.layout{grid-template-columns:1fr;}.sidebar{position:relative;height:auto;}.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <div class="logo-text">Energy Monitor</div>
+        <div class="logo-sub">v3.0 · Multi-Site</div>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Dashboard</div>
+      <div class="nav-item active" onclick="showPage('overview')"><span class="icon">📊</span> Overview</div>
+      <div class="nav-item" onclick="showPage('data-entry')"><span class="icon">✏️</span> Add / Edit Data</div>
+      <div class="nav-item" onclick="showPage('mcc-floors')"><span class="icon">🏢</span> MCC – Floor View</div>
+      <div class="nav-item" onclick="showPage('compare')"><span class="icon">⚖️</span> Compare Sites</div>
+      <div class="nav-item" onclick="showPage('trends')"><span class="icon">📈</span> Trends & Analysis</div>
+      <div class="nav-item" onclick="showPage('site-analysis')"><span class="icon">🔍</span> Site Analysis</div>
+      <div class="nav-item" onclick="showPage('table-view')"><span class="icon">🗂️</span> Data Table</div>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="nav-section">
+      <div class="nav-label">Sites</div>
+      <div id="site-nav-list"></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">Overview Dashboard</div>
+      <div class="topbar-right">
+        <span class="badge" id="data-count-badge">0 records</span>
+        <span style="font-size:12px;color:var(--text3);font-weight:700" id="current-date"></span>
+      </div>
+    </div>
+    <div class="content">
+
+      <!-- ═══ OVERVIEW PAGE ═══ -->
+      <div class="page active" id="page-overview">
+        <div class="filter-bar">
+          <div class="filter-group"><label>Site</label>
+            <select id="ov-site" onchange="renderOverview()"><option value="ALL">All Sites</option></select></div>
+          <div class="filter-group"><label>Year</label>
+            <select id="ov-year" onchange="renderOverview()"><option value="ALL">All Years</option></select></div>
+          <div class="filter-group"><label>Period</label>
+            <select id="ov-period" onchange="renderOverview()">
+              <option value="monthly">Monthly</option><option value="quarterly">Quarterly</option>
+              <option value="halfyearly">Half-Yearly</option><option value="yearly">Yearly</option></select></div>
+          <div class="filter-group"><label>Metric</label>
+            <select id="ov-metric" onchange="renderOverview()">
+              <option value="totalElecUnits">Total Consumption (kWh)</option>
+              <option value="totalElecCost">Total Cost (INR)</option>
+              <option value="perDayConsumption">Per Day Consumption</option>
+              <option value="finalRatePerUnit">Rate Per Unit</option></select></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--kpi-color:linear-gradient(90deg,#6366f1,#0ea5e9)">
+            <div class="kpi-icon">⚡</div><div class="kpi-label">Total Consumption</div>
+            <div class="kpi-value" id="kpi-kwh">—<span class="kpi-unit">kWh</span></div></div>
+          <div class="kpi-card" style="--kpi-color:linear-gradient(90deg,#22c55e,#10b981)">
+            <div class="kpi-icon">💰</div><div class="kpi-label">Total Cost</div>
+            <div class="kpi-value" id="kpi-cost">—<span class="kpi-unit">INR</span></div></div>
+          <div class="kpi-card" style="--kpi-color:linear-gradient(90deg,#f59e0b,#ef4444)">
+            <div class="kpi-icon">📉</div><div class="kpi-label">Avg Rate / Unit</div>
+            <div class="kpi-value" id="kpi-rate">—<span class="kpi-unit">₹/kWh</span></div></div>
+          <div class="kpi-card" style="--kpi-color:linear-gradient(90deg,#ec4899,#8b5cf6)">
+            <div class="kpi-icon">🏢</div><div class="kpi-label">Active Sites</div>
+            <div class="kpi-value" id="kpi-sites">—</div>
+            <div class="kpi-sub" id="kpi-sites-ch"></div></div>
+        </div>
+        <div class="chart-grid-1">
+          <div class="chart-panel">
+            <div class="panel-header">
+              <div><div class="panel-title">Consumption / Cost Trend</div><div class="panel-subtitle">Select period and metric</div></div>
+              <div class="pill-group">
+                <div class="pill active" onclick="setMainChartType('bar',this)">Bar</div>
+                <div class="pill" onclick="setMainChartType('line',this)">Line</div></div>
+            </div>
+            <div class="chart-wrap" style="height:260px"><canvas id="mainChart"></canvas></div>
+          </div>
+        </div>
+        <div class="chart-grid-2">
+          <div class="chart-panel">
+            <div class="panel-header"><div><div class="panel-title">Site Share</div><div class="panel-subtitle">By total consumption</div></div></div>
+            <div class="chart-wrap" style="height:220px"><canvas id="pieChart"></canvas></div>
+          </div>
+          <div class="chart-panel">
+            <div class="panel-header"><div><div class="panel-title">Cost vs kWh</div><div class="panel-subtitle">Scatter analysis</div></div></div>
+            <div class="chart-wrap" style="height:220px"><canvas id="scatterChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ DATA ENTRY PAGE ═══ -->
+      <div class="page" id="page-data-entry">
+        <div class="section-head sh-yellow">
+          <div style="font-size:15px;font-weight:800">➕ Add / Update Electricity Record</div>
+          <div style="font-size:12px;margin-top:3px;opacity:.8">For MCC site, data is entered floor-wise (3rd, 4th, 5th). Other sites use the standard form.</div>
+        </div>
+        <div class="entry-section">
+          <div class="entry-grid">
+            <div class="field-group">
+              <label>Site Name *</label>
+              <select id="ent-site" onchange="onSiteSelect()">
+                <option value="">Select site...</option>
+                <option value="MCC">MCC</option><option value="UTC">UTC</option>
+                <option value="PSP">PSP</option><option value="UBZ">UBZ</option>
+                <option value="Omaxe">Omaxe</option><option value="DDN">DDN</option>
+                <option value="Goa">Goa</option><option value="BLR">BLR</option></select></div>
+            <div class="field-group">
+              <label>Month *</label>
+              <select id="ent-month">
+                <option value="">Select month...</option>
+                <option>January</option><option>February</option><option>March</option>
+                <option>April</option><option>May</option><option>June</option>
+                <option>July</option><option>August</option><option>September</option>
+                <option>October</option><option>November</option><option>December</option></select></div>
+            <div class="field-group">
+              <label>Year *</label>
+              <select id="ent-year"><option value="">Select year...</option></select></div>
+            <div class="field-group" id="floor-group" style="display:none">
+              <label>Floor *</label>
+              <select id="ent-floor" onchange="onFloorChange()">
+                <option value="">Select floor...</option></select></div>
+            <div class="field-group">
+              <label>Sqft Area</label>
+              <input type="number" id="ent-sqft" placeholder="Sqft" readonly></div>
+            <div class="field-group" style="grid-column:span 2">
+              <label>Site Address</label>
+              <div class="site-address-box" id="ent-address">Select a site to see address</div></div>
+          </div>
+          <div id="standard-fields">
+            <div style="margin-top:16px;padding-top:16px;border-top:1.5px solid var(--border)">
+              <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px">⚡ Meter Readings</div>
+              <div class="entry-grid">
+                <div class="field-group"><label>Previous Reading (kWh)</label><input type="number" id="ent-prev" placeholder="0 or leave blank" oninput="calcFields()"></div>
+                <div class="field-group"><label>Final Reading (kWh)</label><input type="number" id="ent-final" placeholder="0 or leave blank" oninput="calcFields()"></div>
+                <div class="field-group"><label>Electricity Cost (INR)</label><input type="number" id="ent-cost" placeholder="0" oninput="calcFields()"></div>
+                <div class="field-group"><label>DG Units (kWh)</label><input type="number" id="ent-dg-units" placeholder="0 if N/A" oninput="calcFields()"></div>
+                <div class="field-group"><label>DG Rate / Unit (₹)</label><input type="number" id="ent-dg-rate" placeholder="0" step="0.01" oninput="calcFields()"></div>
+                <div class="field-group"><label>Fixed Energy Unit (kWh)</label><input type="number" id="ent-fix-unit" placeholder="0 if N/A" oninput="calcFields()"></div>
+                <div class="field-group"><label>Fixed Energy Cost (₹)</label><input type="number" id="ent-fix-cost-direct" placeholder="0 or use rate below" oninput="calcFields()"></div>
+                <div class="field-group"><label>Fixed Energy Rate (₹/unit)</label><input type="number" id="ent-fix-rate" placeholder="0" step="0.01" oninput="calcFields()"></div>
+                <div class="field-group"><label>No. of Days Covered</label><input type="number" id="ent-days" placeholder="30" oninput="calcFields()"></div>
+                <div class="field-group"><label>Remarks</label><input type="text" id="ent-remarks" placeholder="Optional note"></div>
+              </div>
+            </div>
+          </div>
+          <!-- MCC Floor-specific fields -->
+          <div id="mcc-fields" style="display:none">
+            <div style="margin-top:16px;padding-top:16px;border-top:1.5px solid var(--border)">
+              <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px">🏢 MCC Floor Reading (Unit & Cost only)</div>
+              <div class="entry-grid">
+                <div class="field-group"><label>Unit Consumed (kWh)</label><input type="number" id="mcc-kwh" placeholder="0" oninput="calcMccFields()"></div>
+                <div class="field-group"><label>Cost (INR)</label><input type="number" id="mcc-cost" placeholder="0" oninput="calcMccFields()"></div>
+                <div class="field-group"><label>No. of Days Covered</label><input type="number" id="mcc-days" placeholder="30" oninput="calcMccFields()"></div>
+                <div class="field-group"><label>Remarks</label><input type="text" id="mcc-remarks" placeholder="Optional note"></div>
+              </div>
+            </div>
+          </div>
+          <!-- Computed fields -->
+          <div class="computed-row" id="computed-fields">
+            <div class="computed-cell"><div class="cl">Total Units (kWh)</div><div class="cv" id="c-total-kwh">—</div></div>
+            <div class="computed-cell"><div class="cl">Rate / Unit (₹)</div><div class="cv" id="c-rate">—</div></div>
+            <div class="computed-cell"><div class="cl">DG Cost (₹)</div><div class="cv" id="c-dg-cost">—</div></div>
+            <div class="computed-cell"><div class="cl">Fixed Cost (₹)</div><div class="cv" id="c-fix-cost">—</div></div>
+            <div class="computed-cell"><div class="cl">Total Elec (kWh)</div><div class="cv" id="c-total-elec">—</div></div>
+            <div class="computed-cell"><div class="cl">Total Cost (₹)</div><div class="cv" id="c-total-elec-cost">—</div></div>
+            <div class="computed-cell"><div class="cl">Final Rate/Unit (₹)</div><div class="cv" id="c-final-rate">—</div></div>
+            <div class="computed-cell"><div class="cl">Per Day (kWh)</div><div class="cv" id="c-per-day">—</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="saveRecord()">💾 Save Record</button>
+            <button class="btn btn-secondary" onclick="clearEntry()">✕ Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ MCC FLOORS PAGE ═══ -->
+      <div class="page" id="page-mcc-floors">
+        <div class="section-head sh-purple" style="margin-bottom:16px">
+          <div style="font-size:15px;font-weight:800">🏢 MCC – Floor-wise Electricity View</div>
+          <div style="font-size:12px;margin-top:3px;opacity:.8">View consumption and cost for each floor separately or combined total</div>
+        </div>
+        <div class="filter-bar">
+          <div class="filter-group"><label>Year</label>
+            <select id="mcc-year" onchange="renderMccFloors()"><option value="ALL">All Years</option></select></div>
+          <div class="filter-group"><label>Month</label>
+            <select id="mcc-month" onchange="renderMccFloors()">
+              <option value="ALL">All Months</option>
+              <option>January</option><option>February</option><option>March</option>
+              <option>April</option><option>May</option><option>June</option>
+              <option>July</option><option>August</option><option>September</option>
+              <option>October</option><option>November</option><option>December</option></select></div>
+        </div>
+        <div class="floor-summary-grid" id="mcc-summary-cards">
+          <!-- filled by JS -->
+        </div>
+        <div class="chart-grid-2" style="margin-bottom:18px">
+          <div class="chart-panel">
+            <div class="panel-header"><div class="panel-title">Units by Floor (kWh)</div></div>
+            <div class="chart-wrap" style="height:230px"><canvas id="mccFloorUnitChart"></canvas></div>
+          </div>
+          <div class="chart-panel">
+            <div class="panel-header"><div class="panel-title">Cost by Floor (₹)</div></div>
+            <div class="chart-wrap" style="height:230px"><canvas id="mccFloorCostChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Floor-wise tables -->
+        <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+          <div class="floor-tab active" onclick="setMccTab('3rd',this)">3rd Floor</div>
+          <div class="floor-tab" onclick="setMccTab('4th',this)">4th Floor</div>
+          <div class="floor-tab" onclick="setMccTab('5th',this)">5th Floor</div>
+          <div class="floor-tab" onclick="setMccTab('ALL',this)">Combined Total</div>
+        </div>
+        <div class="chart-panel">
+          <div class="panel-header">
+            <div class="panel-title" id="mcc-table-title">3rd Floor – Detail</div>
+            <button class="btn btn-warning btn-sm" onclick="showPage('data-entry');document.getElementById('ent-site').value='MCC';onSiteSelect()">+ Add MCC Data</button>
+          </div>
+          <div class="table-wrap">
+            <table id="mcc-detail-table">
+              <thead><tr id="mcc-detail-thead"></tr></thead>
+              <tbody id="mcc-detail-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ COMPARE PAGE ═══ -->
+      <div class="page" id="page-compare">
+        <div class="filter-bar">
+          <div class="filter-group"><label>Site A</label><select id="cmp-siteA" onchange="renderCompare()"><option value="">Select Site A</option></select></div>
+          <div class="filter-group"><label>Site B</label><select id="cmp-siteB" onchange="renderCompare()"><option value="">Select Site B</option></select></div>
+          <div class="filter-group"><label>Year</label><select id="cmp-year" onchange="renderCompare()"><option value="ALL">All Years</option></select></div>
+          <div class="filter-group"><label>Period</label>
+            <select id="cmp-period" onchange="renderCompare()">
+              <option value="monthly">Monthly</option><option value="quarterly">Quarterly</option>
+              <option value="halfyearly">Half-Yearly</option><option value="yearly">Yearly</option></select></div>
+          <div class="filter-group"><label>Metric</label>
+            <select id="cmp-metric" onchange="renderCompare()">
+              <option value="totalElecUnits">Consumption (kWh)</option>
+              <option value="totalElecCost">Cost (INR)</option>
+              <option value="perDayConsumption">Per Day</option>
+              <option value="finalRatePerUnit">Final Rate/Unit</option></select></div>
+        </div>
+        <div class="chart-grid-1">
+          <div class="chart-panel">
+            <div class="panel-header">
+              <div><div class="panel-title" id="cmp-chart-title">Site Comparison</div><div class="panel-subtitle">Select two sites and a metric</div></div>
+              <div class="pill-group">
+                <div class="pill active" onclick="setCmpType('bar',this)">Bar</div>
+                <div class="pill" onclick="setCmpType('line',this)">Line</div>
+                <div class="pill" onclick="setCmpType('radar',this)">Radar</div></div>
+            </div>
+            <div class="chart-wrap" style="height:280px"><canvas id="cmpChart"></canvas></div>
+          </div>
+        </div>
+        <div class="chart-grid-2">
+          <div class="chart-panel">
+            <div class="panel-header"><div class="panel-title">Consumption Ratio</div></div>
+            <div class="chart-wrap" style="height:190px"><canvas id="cmpPie"></canvas></div>
+          </div>
+          <div class="chart-panel">
+            <div class="panel-header"><div class="panel-title">Summary Stats</div></div>
+            <div id="cmp-stats" style="padding-top:4px"><p style="color:var(--text3);font-size:13px">Select sites to view comparison</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ TRENDS PAGE ═══ -->
+      <div class="page" id="page-trends">
+        <div class="filter-bar">
+          <div class="filter-group"><label>Site</label><select id="tr-site" onchange="renderTrends()"><option value="ALL">All Sites</option></select></div>
+          <div class="filter-group"><label>From Year</label><select id="tr-from" onchange="renderTrends()"></select></div>
+          <div class="filter-group"><label>To Year</label><select id="tr-to" onchange="renderTrends()"></select></div>
+        </div>
+        <div class="chart-grid-1">
+          <div class="chart-panel">
+            <div class="panel-header"><div><div class="panel-title">Monthly Heatmap — Consumption (kWh)</div></div></div>
+            <div id="heatmap-wrap" style="overflow-x:auto"></div>
+          </div>
+        </div>
+        <div class="chart-grid-2">
+          <div class="chart-panel">
+            <div class="panel-header"><div class="panel-title">Year-on-Year Growth</div></div>
+            <div class="chart-wrap" style="height:200px"><canvas id="yoyChart"></canvas></div>
+          </div>
+          <div class="chart-panel">
+            <div class="panel-header"><div class="panel-title">Cost per kWh Trend</div></div>
+            <div class="chart-wrap" style="height:200px"><canvas id="rateChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ TABLE PAGE ═══ -->
+      <div class="page" id="page-table-view">
+        <div class="filter-bar">
+          <div class="filter-group"><label>Site</label><select id="tbl-site" onchange="renderTable()"><option value="ALL">All Sites</option></select></div>
+          <div class="filter-group"><label>Year</label><select id="tbl-year" onchange="renderTable()"><option value="ALL">All Years</option></select></div>
+          <div class="filter-group"><label>Month</label>
+            <select id="tbl-month" onchange="renderTable()">
+              <option value="ALL">All Months</option>
+              <option>January</option><option>February</option><option>March</option>
+              <option>April</option><option>May</option><option>June</option>
+              <option>July</option><option>August</option><option>September</option>
+              <option>October</option><option>November</option><option>December</option></select></div>
+          <div class="filter-group" style="align-self:flex-end">
+            <button class="btn btn-secondary" onclick="exportCSV()">⬇ Export CSV</button></div>
+        </div>
+        <div class="chart-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Site</th><th>Floor</th><th>Month</th><th>Year</th>
+                  <th>Prev (kWh)</th><th>Final (kWh)</th><th>Elec Units</th>
+                  <th>Elec Cost (₹)</th><th>Fixed Cost (₹)</th><th>DG Units</th><th>DG Cost (₹)</th>
+                  <th>Total Units</th><th>Total Cost (₹)</th><th>Rate/Unit</th><th>Days</th><th>Per Day</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SITE ANALYSIS PAGE ═══ -->
+      <div class="page" id="page-site-analysis">
+        <div class="section-head sh-green" style="margin-bottom:16px">
+          <div style="font-size:15px;font-weight:800">🔍 Same-Site Energy Comparison</div>
+          <div style="font-size:12px;margin-top:3px;opacity:.8">Compare energy consumption for a single site — Month-wise, Quarter-wise, Year-wise. Current year vs Last year trend.</div>
+        </div>
+        <div class="filter-bar">
+          <div class="filter-group"><label>Site</label><select id="sa-site" onchange="renderSiteAnalysis()"><option value="">Select Site...</option></select></div>
+          <div class="filter-group"><label>Period Type</label>
+            <select id="sa-period" onchange="renderSiteAnalysis()">
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="yearly">Yearly</option>
+            </select></div>
+          <div class="filter-group"><label>Metric</label>
+            <select id="sa-metric" onchange="renderSiteAnalysis()">
+              <option value="units">Consumption (kWh)</option>
+              <option value="cost">Cost (₹)</option>
+            </select></div>
+        </div>
+        <!-- KPIs -->
+        <div class="kpi-grid" id="sa-kpis" style="grid-template-columns:repeat(4,1fr)"></div>
+        <!-- Current vs Last Year Chart -->
+        <div class="chart-grid-1" style="margin-bottom:18px">
+          <div class="chart-panel">
+            <div class="panel-header">
+              <div><div class="panel-title" id="sa-cyl-title">Current Year vs Last Year</div><div class="panel-subtitle">Monthly comparison</div></div>
+              <div class="pill-group">
+                <div class="pill active" onclick="setSaType('bar',this)">Bar</div>
+                <div class="pill" onclick="setSaType('line',this)">Line</div>
+              </div>
+            </div>
+            <div class="chart-wrap" style="height:280px"><canvas id="saYoyChart"></canvas></div>
+          </div>
+        </div>
+        <!-- Period chart -->
+        <div class="chart-grid-2" style="margin-bottom:18px">
+          <div class="chart-panel">
+            <div class="panel-header"><div class="panel-title" id="sa-period-title">Period Breakdown</div></div>
+            <div class="chart-wrap" style="height:230px"><canvas id="saPeriodChart"></canvas></div>
+          </div>
+          <div class="chart-panel">
+            <div class="panel-header"><div class="panel-title">All-Year Trend</div><div class="panel-subtitle">Total per year</div></div>
+            <div class="chart-wrap" style="height:230px"><canvas id="saTrendChart"></canvas></div>
+          </div>
+        </div>
+        <!-- Data Table -->
+        <div class="chart-panel">
+          <div class="panel-header"><div class="panel-title" id="sa-table-title">Detailed Data</div></div>
+          <div class="table-wrap">
+            <table><thead><tr id="sa-thead"></tr></thead><tbody id="sa-tbody"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title" id="modal-title">✏️ Edit Record</div>
+    <div class="modal-sub" id="modal-sub">Update electricity data</div>
+    <div id="modal-form-body"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveEditedRecord()">💾 Update Record</button>
+      <button class="btn btn-danger" onclick="deleteRecord()">🗑 Delete</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓ Saved!</div>
+
+<script>
+// ══════════════════════════════════════
+// SITE MASTER DATA
+// ══════════════════════════════════════
+const SITES = {
+  MCC:   { address:"3rd to 5th floor, Millenium (Huda) City Centre Metro Station, Gurugram, Haryana 122002", floors:["3rd","4th","5th"], sqft:54703, type:"mcc" },
+  UTC:   { address:"Unitech Trade Center, Sushant Lok Phase I, Sector 42, Gurugram, Haryana 122022", floors:["1st Floor"], sqft:19253, type:"standard" },
+  PSP:   { address:"First Floor, PSP-F001, The Palm Spring Plaza, Golf Course Rd, DLF Phase 5, Sector 54, Gurugram, Haryana 122001", floors:["1st Floor"], sqft:8718.32, type:"standard" },
+  UBZ:   { address:"2nd floor, Unitech Business Zone, A-block, Nirvana Country, South City-2, Sector-50, Gurgaon, Haryana-122018", floors:["2nd Floor"], sqft:13201, type:"standard" },
+  Omaxe: { address:"Non-Hierarchical, 2nd Floor, Plot no-14, Omaxe Square, Community Centre, Jasola Vihar, New Delhi-110025", floors:["2nd Floor"], sqft:25125, type:"standard" },
+  DDN:   { address:"2nd to 3rd floor, 281/174 Part, Khasra No. 23, Rajpur Road, Kishanpur, Dehradun, Uttrakhand-248009", floors:["3rd Floor"], sqft:14000, type:"standard" },
+  Goa:   { address:"Building No- 224/1-A, Ashvem Beach road, Ashvem, Pernem, Mandrem, Goa, India, Pin code- 403527", floors:["1st & 2nd Floor"], sqft:4000, type:"standard" },
+  BLR:   { address:"3rd Floor, Building/Flat No-302/2, Mantri Avenue, 80 FT Road, Koramangala, City Bengaluru, Karnataka-560034", floors:["3rd floor"], sqft:30000, type:"standard" }
+};
+
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const YEARS  = Array.from({length:16},(_,i)=>2020+i);
+const COLORS = ['#6366f1','#0ea5e9','#22c55e','#f59e0b','#ef4444','#ec4899','#8b5cf6','#14b8a6'];
+
+// ══════════════════════════════════════
+// DATA STORE (localStorage)
+// ══════════════════════════════════════
+function loadData(){ return JSON.parse(localStorage.getItem('elecDataV3')||'[]'); }
+function saveData(d){ localStorage.setItem('elecDataV3',JSON.stringify(d)); }
+let records = loadData();
+
+// ══════════════════════════════════════
+// SEED DATA — UTC from Excel (replace old fake data)
+// ══════════════════════════════════════
+function seedInitialData(){
+  // Force re-seed if Omaxe data is old format (without chillerKwh field)
+  const omaxeCheck = records.find(r=>r.site==='Omaxe'&&r.month==='January'&&r.year===2025);
+  if(omaxeCheck && omaxeCheck.chillerKwh !== undefined) return; // already new format
+  // Clear all seeded data and re-seed fresh with correct values
+  records = records.filter(r=>false); // wipe all, re-seed everything
+
+  // UTC 2023 (partial — only Nov & Dec available)
+  const utc2023=[
+    {month:'November',year:2023,prevReading:441740,finalReading:448010,elecCost:50912.4,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:6443.28,totalElecCostExcel:79503.6},
+    {month:'December',year:2023,prevReading:448010,finalReading:455206,elecCost:58431.52,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:7369.28,totalElecCostExcel:87022.72},
+  ];
+  utc2023.forEach(d=>records.push({site:'UTC',floor:'1st Floor',...d,remarks:''}));
+
+  // UTC 2024
+  const utc2024=[
+    {month:'January',year:2024,prevReading:455206,finalReading:462260,elecCost:57278.48,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:7227.28,totalElecCostExcel:85869.68},
+    {month:'February',year:2024,prevReading:462260,finalReading:469264,elecCost:56872.48,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:29,totalElecUnitsExcel:7177.28,totalElecCostExcel:85463.68},
+    {month:'March',year:2024,prevReading:469264,finalReading:476629,elecCost:59803.8,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:7538.28,totalElecCostExcel:88395},
+    {month:'April',year:2024,prevReading:476629,finalReading:484204,elecCost:61509.0,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:7748.28,totalElecCostExcel:90100.2},
+    {month:'May',year:2024,prevReading:484204,finalReading:493040,elecCost:71748.32,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:9009.28,totalElecCostExcel:100339.52},
+    {month:'June',year:2024,prevReading:493040,finalReading:501367,elecCost:67615.24,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:8500.28,totalElecCostExcel:96206.44},
+    {month:'July',year:2024,prevReading:501367,finalReading:510301,elecCost:72544.08,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:9107.28,totalElecCostExcel:101135.28},
+    {month:'August',year:2024,prevReading:510301,finalReading:518255,elecCost:64586.48,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:8127.28,totalElecCostExcel:93177.68},
+    {month:'September',year:2024,prevReading:518255,finalReading:526063,elecCost:63400.96,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:7981.28,totalElecCostExcel:91992.16},
+    {month:'October',year:2024,prevReading:526063,finalReading:534472,elecCost:68281.08,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:8582.28,totalElecCostExcel:96872.28},
+    {month:'November',year:2024,prevReading:534472,finalReading:541647,elecCost:58261.0,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:7348.28,totalElecCostExcel:86852.2},
+    {month:'December',year:2024,prevReading:541647,finalReading:548627,elecCost:56677.6,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:7153.28,totalElecCostExcel:85268.8},
+  ];
+  utc2024.forEach(d=>records.push({site:'UTC',floor:'1st Floor',...d,remarks:''}));
+
+  // UTC 2025
+  const utc2025=[
+    {month:'January',year:2025,prevReading:548627,finalReading:555881,elecCost:58902.48,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:7427.28,totalElecCostExcel:87493.68},
+    {month:'February',year:2025,prevReading:555881,finalReading:562504,elecCost:53778.76,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:28,totalElecUnitsExcel:6796.28,totalElecCostExcel:82369.96},
+    {month:'March',year:2025,prevReading:562504,finalReading:569659,elecCost:58098.6,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:7328.28,totalElecCostExcel:86689.8},
+    {month:'April',year:2025,prevReading:569659,finalReading:577357,elecCost:62507.76,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:7871.28,totalElecCostExcel:91098.96},
+    {month:'May',year:2025,prevReading:577357,finalReading:585645,elecCost:67298.56,fixedUnit:173.28,fixedCostDirect:28591.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:8461.28,totalElecCostExcel:95889.76},
+    {month:'June',year:2025,prevReading:585645,finalReading:593316,elecCost:62288.52,fixedUnit:173.28,fixedCostDirect:50251.2,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:7844.28,totalElecCostExcel:112539.72},
+    {month:'July',year:2025,prevReading:593316,finalReading:600950,elecCost:64507.3,fixedUnit:173.28,fixedCostDirect:50251.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:7807.28,totalElecCostExcel:114758.5},
+    {month:'August',year:2025,prevReading:600950,finalReading:608208,elecCost:61330.1,fixedUnit:173.28,fixedCostDirect:50251.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:7431.28,totalElecCostExcel:111581.3},
+    {month:'September',year:2025,prevReading:608208,finalReading:615906,elecCost:65048.1,fixedUnit:173.28,fixedCostDirect:50251.2,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:7871.28,totalElecCostExcel:115299.3},
+    {month:'October',year:2025,prevReading:615906,finalReading:623465,elecCost:63873.55,fixedUnit:173.28,fixedCostDirect:50251.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:7732.28,totalElecCostExcel:114124.75},
+    {month:'November',year:2025,prevReading:623465,finalReading:630398,elecCost:58583.85,fixedUnit:173.28,fixedCostDirect:50251.2,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:7106.28,totalElecCostExcel:108835.05},
+    {month:'December',year:2025,prevReading:630398,finalReading:637149,elecCost:54818.12,fixedUnit:173.28,fixedCostDirect:50251.2,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:6924.28,totalElecCostExcel:105069.32},
+  ];
+  utc2025.forEach(d=>records.push({site:'UTC',floor:'1st Floor',...d,remarks:''}));
+
+  // ── MCC 2023 (all 3 floors, cost = units × 8.5) ──
+  const mcc2023_3rd=[
+    {month:'January',kwh:37889},{month:'February',kwh:39576},{month:'March',kwh:35880},
+    {month:'April',kwh:42733},{month:'May',kwh:49173},{month:'June',kwh:49920},
+    {month:'July',kwh:47574},{month:'August',kwh:42417},{month:'September',kwh:40688},
+    {month:'October',kwh:36546.4},{month:'November',kwh:42648},{month:'December',kwh:41152},
+  ];
+  const mcc2023_4th=[
+    {month:'January',kwh:31523.77},{month:'February',kwh:32117.9},{month:'March',kwh:31711.57},
+    {month:'April',kwh:39163.79},{month:'May',kwh:44105.9},{month:'June',kwh:41722.67},
+    {month:'July',kwh:43854.94},{month:'August',kwh:40669.02},{month:'September',kwh:42527.0},
+    {month:'October',kwh:36028.8},{month:'November',kwh:33732.8},{month:'December',kwh:33915.2},
+  ];
+  const mcc2023_5th=[
+    {month:'January',kwh:32379.43},{month:'February',kwh:33667.51},{month:'March',kwh:33685.88},
+    {month:'April',kwh:46336.48},{month:'May',kwh:61503.05},{month:'June',kwh:57554.21},
+    {month:'July',kwh:43797.22},{month:'August',kwh:35698.77},{month:'September',kwh:35716.2},
+    {month:'October',kwh:42198.4},{month:'November',kwh:38146.4},{month:'December',kwh:34183.2},
+  ];
+  const pushMcc=(arr,floor,year)=>arr.forEach(d=>records.push({site:'MCC',floor,month:d.month,year,kwh:d.kwh,cost:parseFloat((d.kwh*8.5).toFixed(2)),days:30,remarks:''}));
+  pushMcc(mcc2023_3rd,'3rd',2023); pushMcc(mcc2023_4th,'4th',2023); pushMcc(mcc2023_5th,'5th',2023);
+
+  // ── MCC 2024 ──
+  const mcc2024_3rd=[
+    {month:'January',kwh:39883,cost:332896},{month:'February',kwh:40590,cost:341124},{month:'March',kwh:38705,cost:322541},
+    {month:'April',kwh:39205,cost:330492},{month:'May',kwh:43904,cost:373788},{month:'June',kwh:43523,cost:373053},
+    {month:'July',kwh:42860,cost:364160},{month:'August',kwh:39642,cost:340430},{month:'September',kwh:39124,cost:333635},
+    {month:'October',kwh:38232,cost:326048},{month:'November',kwh:37886.24,cost:323597},{month:'December',kwh:34126.64,cost:288913},
+  ];
+  const mcc2024_4th=[
+    {month:'January',kwh:32867,cost:272149},{month:'February',kwh:32428,cost:268851},{month:'March',kwh:33669,cost:283627},
+    {month:'April',kwh:35380,cost:294702},{month:'May',kwh:39112,cost:324669},{month:'June',kwh:35853,cost:300759},
+    {month:'July',kwh:39059,cost:323691},{month:'August',kwh:37728,cost:314190},{month:'September',kwh:40700,cost:337944},
+    {month:'October',kwh:36988,cost:309495},{month:'November',kwh:34409.6,cost:290541},{month:'December',kwh:31502.64,cost:268401},
+  ];
+  const mcc2024_5th=[
+    {month:'January',kwh:34294,cost:272881},{month:'February',kwh:34325,cost:273147},{month:'March',kwh:36446,cost:291191},
+    {month:'April',kwh:42144,cost:343364},{month:'May',kwh:54645,cost:439318},{month:'June',kwh:49743,cost:401484},
+    {month:'July',kwh:39007,cost:318069},{month:'August',kwh:32896,cost:275237},{month:'September',kwh:34151,cost:280951},
+    {month:'October',kwh:32450,cost:271565},{month:'November',kwh:30414.32,cost:256532},{month:'December',kwh:29160.32,cost:246685},
+  ];
+  const pushMcc2=(arr,floor,year)=>arr.forEach(d=>records.push({site:'MCC',floor,month:d.month,year,kwh:d.kwh,cost:d.cost,days:30,remarks:''}));
+  pushMcc2(mcc2024_3rd,'3rd',2024); pushMcc2(mcc2024_4th,'4th',2024); pushMcc2(mcc2024_5th,'5th',2024);
+
+  // ── MCC 2025 ──
+  const mcc2025_3rd=[
+    {month:'January',kwh:39259.52,cost:330338,days:31},{month:'February',kwh:36718.8,cost:287579,days:28},
+    {month:'March',kwh:43029.68,cost:332785,days:31},{month:'April',kwh:47847.84,cost:367157,days:30},
+    {month:'May',kwh:48016.64,cost:403723,days:31},{month:'June',kwh:45580.96,cost:385737,days:30},
+    {month:'July',kwh:45789.44,cost:355946,days:31},{month:'August',kwh:45498.48,cost:422275,days:31},
+    {month:'September',kwh:47475.76,cost:438548,days:30},{month:'October',kwh:44327,cost:414393,days:31},
+    {month:'November',kwh:32015,cost:310830,days:30},{month:'December',kwh:43363.12,cost:400538,days:31},
+  ];
+  const mcc2025_4th=[
+    {month:'January',kwh:35716.48,cost:300526,days:31},{month:'February',kwh:38212.16,cost:298500,days:28},
+    {month:'March',kwh:38464.72,cost:300398,days:31},{month:'April',kwh:41058.88,cost:318746,days:30},
+    {month:'May',kwh:38655.2,cost:325547,days:31},{month:'June',kwh:37646.72,cost:318960,days:30},
+    {month:'July',kwh:37237.44,cost:315520,days:31},{month:'August',kwh:36966.08,cost:349494,days:31},
+    {month:'September',kwh:38808.8,cost:350555,days:30},{month:'October',kwh:34769,cost:334640,days:31},
+    {month:'November',kwh:41874.4,cost:385609,days:30},{month:'December',kwh:32359.36,cost:313451,days:31},
+  ];
+  const mcc2025_5th=[
+    {month:'January',kwh:34854.08,cost:287579,days:31},{month:'February',kwh:30711.2,cost:249355,days:28},
+    {month:'March',kwh:31876.4,cost:257638,days:31},{month:'April',kwh:38848.08,cost:307844,days:30},
+    {month:'May',kwh:45976.56,cost:371845,days:31},{month:'June',kwh:43562.08,cost:354587,days:30},
+    {month:'July',kwh:42967.6,cost:304211,days:31},{month:'August',kwh:37102.16,cost:338024,days:31},
+    {month:'September',kwh:36876.88,cost:351795,days:30},{month:'October',kwh:37920,cost:342032,days:31},
+    {month:'November',kwh:33726,cost:306259,days:30},{month:'December',kwh:32955.44,cost:302272,days:31},
+  ];
+  const pushMcc3=(arr,floor,year)=>arr.forEach(d=>records.push({site:'MCC',floor,month:d.month,year,kwh:d.kwh,cost:d.cost,days:d.days||30,remarks:''}));
+  pushMcc3(mcc2025_3rd,'3rd',2025); pushMcc3(mcc2025_4th,'4th',2025); pushMcc3(mcc2025_5th,'5th',2025);
+
+  // ── PSP 2023 (partial Aug–Dec) ──
+  const psp2023=[
+    {month:'August',year:2023,prevReading:14277,finalReading:18908.11,elecCost:34177.59,fixedUnit:43.6,fixedCostDirect:8144.48,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:4674.71,totalElecCostExcel:42322.07},
+    {month:'September',year:2023,prevReading:18908.11,finalReading:23316.04,elecCost:33147.63,fixedUnit:43.6,fixedCostDirect:7882.88,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:4451.53,totalElecCostExcel:41030.51},
+    {month:'October',year:2023,prevReading:23316.04,finalReading:27095,elecCost:0,fixedUnit:43.6,fixedCostDirect:7882.88,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:3822.56,totalElecCostExcel:7882.88,remarks:'Electricity cost not available'},
+    {month:'November',year:2023,prevReading:27095,finalReading:30404,elecCost:24486.6,fixedUnit:43.6,fixedCostDirect:7882.88,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:3352.6,totalElecCostExcel:32369.48},
+    {month:'December',year:2023,prevReading:30404,finalReading:33699,elecCost:24383.0,fixedUnit:43.6,fixedCostDirect:8144.48,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:3338.6,totalElecCostExcel:32527.48},
+  ];
+  psp2023.forEach(d=>records.push({site:'PSP',floor:'1st Floor',...d,remarks:d.remarks||''}));
+
+  // ── PSP 2024 ──
+  const psp2024=[
+    {month:'January',year:2024,prevReading:33780.936,finalReading:40714.931,elecCost:51380.9,fixedUnit:43.6,fixedCostDirect:7882.88,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:6977.59,totalElecCostExcel:59263.78},
+    {month:'February',year:2024,prevReading:40714.931,finalReading:45001.297,elecCost:31676.24,fixedUnit:43.6,fixedCostDirect:7621.28,dgUnits:0,dgRate:0,days:29,totalElecUnitsExcel:4329.97,totalElecCostExcel:39297.52},
+    {month:'March',year:2024,prevReading:45001.297,finalReading:48401.288,elecCost:25125.93,fixedUnit:43.6,fixedCostDirect:8144.48,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:3443.59,totalElecCostExcel:33270.41},
+    {month:'April',year:2024,prevReading:48401.288,finalReading:52607.764,elecCost:31043.79,fixedUnit:43.6,fixedCostDirect:7882.88,dgUnits:36.52,dgRate:33.98,days:30,totalElecUnitsExcel:4286.6,totalElecCostExcel:40167.62},
+    {month:'May',year:2024,prevReading:52607.764,finalReading:58534.722,elecCost:43740.95,fixedUnit:43.6,fixedCostDirect:8144.48,dgUnits:133.79,dgRate:30.95,days:31,totalElecUnitsExcel:6104.35,totalElecCostExcel:56026.23},
+    {month:'June',year:2024,prevReading:58534.722,finalReading:64626.883,elecCost:44960.15,fixedUnit:43.6,fixedCostDirect:7878.52,dgUnits:45.69,dgRate:31.93,days:30,totalElecUnitsExcel:6181.45,totalElecCostExcel:54297.55},
+    {month:'July',year:2024,prevReading:64626.883,finalReading:70466.673,elecCost:43214.45,fixedUnit:43.6,fixedCostDirect:8144.48,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:5883.39,totalElecCostExcel:51358.93},
+    {month:'August',year:2024,prevReading:70466.673,finalReading:75767.475,elecCost:39119.92,fixedUnit:43.6,fixedCostDirect:8144.48,dgUnits:56,dgRate:33.28,days:31,totalElecUnitsExcel:5400.4,totalElecCostExcel:49128.08},
+    {month:'September',year:2024,prevReading:75767.475,finalReading:81038.256,elecCost:38951.07,fixedUnit:43.6,fixedCostDirect:7882.88,dgUnits:9,dgRate:33.7,days:30,totalElecUnitsExcel:5323.38,totalElecCostExcel:47137.25},
+    {month:'October',year:2024,prevReading:81038.256,finalReading:85573,elecCost:33511.76,fixedUnit:43.6,fixedCostDirect:8144.48,dgUnits:37,dgRate:33.84,days:31,totalElecUnitsExcel:4615.34,totalElecCostExcel:42908.32},
+    {month:'November',year:2024,prevReading:85573,finalReading:89608.927,elecCost:29825.5,fixedUnit:43.6,fixedCostDirect:7882.88,dgUnits:20,dgRate:33.88,days:30,totalElecUnitsExcel:4099.53,totalElecCostExcel:38385.98},
+    {month:'December',year:2024,prevReading:89608.927,finalReading:93195.745,elecCost:26578.32,fixedUnit:43.6,fixedCostDirect:8144.48,dgUnits:14,dgRate:31.33,days:31,totalElecUnitsExcel:3644.42,totalElecCostExcel:35161.42},
+  ];
+  psp2024.forEach(d=>records.push({site:'PSP',floor:'1st Floor',...d,remarks:''}));
+
+  // ── PSP 2025 ──
+  const psp2025=[
+    {month:'January',year:2025,prevReading:93195.745,finalReading:97833.18,elecCost:34317.02,fixedUnit:43.6,fixedCostDirect:8144.48,dgUnits:23.68,dgRate:33.57,days:31,totalElecUnitsExcel:4704.71,totalElecCostExcel:43256.67},
+    {month:'February',year:2025,prevReading:97833.18,finalReading:101198,elecCost:24933.32,fixedUnit:43.6,fixedCostDirect:7359.68,dgUnits:70.32,dgRate:33.89,days:28,totalElecUnitsExcel:3478.74,totalElecCostExcel:34676.14},
+    {month:'March',year:2025,prevReading:101198,finalReading:104503,elecCost:24457,fixedUnit:43.6,fixedCostDirect:8144.48,dgUnits:41,dgRate:33.33,days:31,totalElecUnitsExcel:3389.6,totalElecCostExcel:33968.01},
+    {month:'April',year:2025,prevReading:104503,finalReading:108504,elecCost:29647.41,fixedUnit:43.6,fixedCostDirect:7882.88,dgUnits:51,dgRate:33.89,days:30,totalElecUnitsExcel:4095.6,totalElecCostExcel:39258.68},
+    {month:'May',year:2025,prevReading:108504,finalReading:112703,elecCost:32374.29,fixedUnit:43.6,fixedCostDirect:14318.24,dgUnits:181,dgRate:33.78,days:31,totalElecUnitsExcel:4423.6,totalElecCostExcel:52806.71},
+    {month:'June',year:2025,prevReading:112703,finalReading:116880,elecCost:32162.9,fixedUnit:43.6,fixedCostDirect:13856.08,dgUnits:189,dgRate:23.46,days:30,totalElecUnitsExcel:4409.6,totalElecCostExcel:50452.92},
+    {month:'July',year:2025,prevReading:116880,finalReading:121283,elecCost:33947.13,fixedUnit:43.6,fixedCostDirect:14318.24,dgUnits:60,dgRate:34.23,days:31,totalElecUnitsExcel:4506.6,totalElecCostExcel:50319.17},
+    {month:'August',year:2025,prevReading:121283,finalReading:125397,elecCost:31718.94,fixedUnit:43.6,fixedCostDirect:14318.24,dgUnits:80,dgRate:34.23,days:31,totalElecUnitsExcel:4237.6,totalElecCostExcel:48775.58},
+    {month:'September',year:2025,prevReading:125397,finalReading:129537,elecCost:31878,fixedUnit:43.6,fixedCostDirect:13856.08,dgUnits:22,dgRate:34.23,days:30,totalElecUnitsExcel:4205.6,totalElecCostExcel:46487.14},
+    {month:'October',year:2025,prevReading:129537,finalReading:133042,elecCost:27023.55,fixedUnit:43.6,fixedCostDirect:14318.24,dgUnits:13,dgRate:34.23,days:31,totalElecUnitsExcel:3561.6,totalElecCostExcel:41786.78},
+    {month:'November',year:2025,prevReading:133042,finalReading:136572,elecCost:27181,fixedUnit:43.6,fixedCostDirect:13856.08,dgUnits:5.14,dgRate:34.23,days:30,totalElecUnitsExcel:3578.74,totalElecCostExcel:41213.02},
+    {month:'December',year:2025,prevReading:136572,finalReading:139873,elecCost:25483.72,fixedUnit:43.6,fixedCostDirect:14318.24,dgUnits:11.86,dgRate:38.02,days:31,totalElecUnitsExcel:3356.46,totalElecCostExcel:40252.88},
+  ];
+  psp2025.forEach(d=>records.push({site:'PSP',floor:'1st Floor',...d,remarks:''}));
+
+  // ── UBZ 2025 (partial Sep–Dec) ──
+  const ubz2025=[
+    {month:'September',year:2025,prevReading:376,finalReading:1296,elecCost:7774,fixedUnit:9,fixedCostDirect:2610,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:929,totalElecCostExcel:10384},
+    {month:'October',year:2025,prevReading:1296,finalReading:2514,elecCost:10292.1,fixedUnit:9,fixedCostDirect:2610,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:1227,totalElecCostExcel:12902.1},
+    {month:'November',year:2025,prevReading:2514,finalReading:3669,elecCost:9759.75,fixedUnit:9,fixedCostDirect:2610,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:1164,totalElecCostExcel:12369.75},
+    {month:'December',year:2025,prevReading:3669,finalReading:4916,elecCost:10537.15,fixedUnit:9,fixedCostDirect:2610,dgUnits:49,dgRate:28.41,days:31,totalElecUnitsExcel:1305,totalElecCostExcel:14539.24},
+  ];
+  ubz2025.forEach(d=>records.push({site:'UBZ',floor:'2nd Floor',...d,remarks:''}));
+
+  // ── OMAXE 2023 (partial Jun–Dec)
+  const omaxe2023=[
+    {month:'June',year:2023,chillerKvah:26845,elecKwh:0,elecCost:0,chillerCost:345989,days:30,totalElecUnitsExcel:26308.1,totalElecCostExcel:345989},
+    {month:'July',year:2023,chillerKvah:27458,elecKwh:0,elecCost:0,chillerCost:380831,days:31,totalElecUnitsExcel:26908.84,totalElecCostExcel:380831},
+    {month:'August',year:2023,chillerKvah:31339,elecKwh:0,elecCost:0,chillerCost:390810,days:31,totalElecUnitsExcel:30712.22,totalElecCostExcel:390810},
+    {month:'September',year:2023,chillerKvah:33686,elecKwh:10263,elecCost:171897,chillerCost:430996,days:30,totalElecUnitsExcel:43275.28,totalElecCostExcel:602893},
+    {month:'October',year:2023,chillerKvah:18028,elecKwh:10174,elecCost:170912,chillerCost:252815,days:31,totalElecUnitsExcel:27841.44,totalElecCostExcel:423727},
+    {month:'November',year:2023,chillerKvah:5507,elecKwh:9165,elecCost:159753,chillerCost:101295,days:30,totalElecUnitsExcel:14561.86,totalElecCostExcel:261048},
+    {month:'December',year:2023,chillerKvah:0,elecKwh:7793,elecCost:144579,chillerCost:0,days:31,totalElecUnitsExcel:7793,totalElecCostExcel:144579},
+  ];
+  omaxe2023.forEach(d=>{
+    const chillerKwh=parseFloat((d.chillerKvah*0.98).toFixed(2));
+    records.push({site:'Omaxe',floor:'2nd Floor',month:d.month,year:d.year,
+      chillerKvah:d.chillerKvah, chillerKwh, chillerCost:d.chillerCost,
+      elecKwh:d.elecKwh, elecCost:d.elecCost,
+      totalKwhOmaxe:parseFloat((chillerKwh+d.elecKwh).toFixed(2)),
+      totalElecUnitsExcel:d.totalElecUnitsExcel, totalElecCostExcel:d.totalElecCostExcel,
+      days:d.days,remarks:`Chiller ${d.chillerKvah} kVAh = ${chillerKwh} kWh`});
+  });
+
+  // ── OMAXE 2024 ──
+  const omaxe2024=[
+    {month:'January',year:2024,chillerKvah:0,elecKwh:7297,elecCost:139093,chillerCost:0,days:31,totalElecUnitsExcel:7297,totalElecCostExcel:139093},
+    {month:'February',year:2024,chillerKvah:0,elecKwh:8222,elecCost:149323,chillerCost:0,days:29,totalElecUnitsExcel:8222,totalElecCostExcel:149323},
+    {month:'March',year:2024,chillerKvah:14286,elecKwh:8299,elecCost:150175,chillerCost:204491,days:31,totalElecUnitsExcel:22299.28,totalElecCostExcel:354666},
+    {month:'April',year:2024,chillerKvah:23011,elecKwh:11199,elecCost:182248,chillerCost:322052,days:30,totalElecUnitsExcel:33749.78,totalElecCostExcel:504300},
+    {month:'May',year:2024,chillerKvah:36648,elecKwh:12560,elecCost:197302,chillerCost:499342,days:31,totalElecUnitsExcel:48475.04,totalElecCostExcel:696644},
+    {month:'June',year:2024,chillerKvah:33064,elecKwh:9061,elecCost:158602,chillerCost:440856,days:30,totalElecUnitsExcel:41463.72,totalElecCostExcel:599458},
+    {month:'July',year:2024,chillerKvah:30105,elecKwh:20302,elecCost:282928,chillerCost:432061,days:31,totalElecUnitsExcel:49804.9,totalElecCostExcel:714989},
+    {month:'August',year:2024,chillerKvah:27135,elecKwh:15244,elecCost:226987,chillerCost:378927,days:31,totalElecUnitsExcel:41836.3,totalElecCostExcel:605914},
+    {month:'September',year:2024,chillerKvah:24130,elecKwh:17203,elecCost:248653,chillerCost:341092,days:30,totalElecUnitsExcel:40850.4,totalElecCostExcel:589745},
+    {month:'October',year:2024,chillerKvah:19865,elecKwh:15179,elecCost:226268,chillerCost:288115,days:31,totalElecUnitsExcel:34646.7,totalElecCostExcel:514383},
+    {month:'November',year:2024,chillerKvah:10076,elecKwh:12156,elecCost:192835.36,chillerCost:155913,days:30,totalElecUnitsExcel:22030.48,totalElecCostExcel:348748.36},
+    {month:'December',year:2024,chillerKvah:0,elecKwh:12280,elecCost:194204.8,chillerCost:0,days:31,totalElecUnitsExcel:12280,totalElecCostExcel:194204.8},
+  ];
+  omaxe2024.forEach(d=>{
+    const chillerKwh=parseFloat((d.chillerKvah*0.98).toFixed(2));
+    records.push({site:'Omaxe',floor:'2nd Floor',month:d.month,year:d.year,
+      chillerKvah:d.chillerKvah, chillerKwh, chillerCost:d.chillerCost,
+      elecKwh:d.elecKwh, elecCost:d.elecCost,
+      totalKwhOmaxe:parseFloat((chillerKwh+d.elecKwh).toFixed(2)),
+      totalElecUnitsExcel:d.totalElecUnitsExcel, totalElecCostExcel:d.totalElecCostExcel,
+      days:d.days,remarks:`Chiller ${d.chillerKvah} kVAh = ${chillerKwh} kWh`});
+  });
+
+  // ── OMAXE 2025 ──
+  const omaxe2025=[
+    {month:'January',year:2025,chillerKvah:0,elecKwh:13472,elecCost:207388.32,chillerCost:0,days:31,totalElecUnitsExcel:13472,totalElecCostExcel:207388.32},
+    {month:'February',year:2025,chillerKvah:11467.68,elecKwh:14304,elecCost:216590.24,chillerCost:124952,days:28,totalElecUnitsExcel:25542.33,totalElecCostExcel:341542.24},
+    {month:'March',year:2025,chillerKvah:16804.96,elecKwh:13352,elecCost:206061.12,chillerCost:203958.8,days:31,totalElecUnitsExcel:29820.86,totalElecCostExcel:410019.92},
+    {month:'April',year:2025,chillerKvah:20089,elecKwh:16804,elecCost:244240.24,chillerCost:252164,days:30,totalElecUnitsExcel:36491.22,totalElecCostExcel:496404.24},
+    {month:'May',year:2025,chillerKvah:29646,elecKwh:16086,elecCost:236299.16,chillerCost:356712,days:31,totalElecUnitsExcel:45139.08,totalElecCostExcel:593011.16},
+    {month:'June',year:2025,chillerKvah:34920,elecKwh:18428,elecCost:262201,chillerCost:427730,days:30,totalElecUnitsExcel:52649.6,totalElecCostExcel:689931},
+    {month:'July',year:2025,chillerKvah:28722.2,elecKwh:16183,elecCost:237371,chillerCost:344485,days:31,totalElecUnitsExcel:44330.76,totalElecCostExcel:581856},
+    {month:'August',year:2025,chillerKvah:26823.4,elecKwh:14591,elecCost:219764.46,chillerCost:332273.73,days:31,totalElecUnitsExcel:40877.93,totalElecCostExcel:552038.19},
+    {month:'September',year:2025,chillerKvah:28818,elecKwh:16088,elecCost:236321,chillerCost:356455,days:30,totalElecUnitsExcel:44329.64,totalElecCostExcel:592776},
+    {month:'October',year:2025,chillerKvah:19105,elecKwh:12363,elecCost:195123,chillerCost:249124,days:31,totalElecUnitsExcel:31085.9,totalElecCostExcel:444247},
+    {month:'November',year:2025,chillerKvah:7393.14,elecKwh:12613,elecCost:197888,chillerCost:114762,days:30,totalElecUnitsExcel:19858.28,totalElecCostExcel:312650},
+    {month:'December',year:2025,chillerKvah:1262.11,elecKwh:10541,elecCost:174971.46,chillerCost:49912.96,days:31,totalElecUnitsExcel:11777.87,totalElecCostExcel:224884.42},
+  ];
+  omaxe2025.forEach(d=>{
+    const chillerKwh=parseFloat((d.chillerKvah*0.98).toFixed(2));
+    records.push({site:'Omaxe',floor:'2nd Floor',month:d.month,year:d.year,
+      chillerKvah:d.chillerKvah, chillerKwh, chillerCost:d.chillerCost,
+      elecKwh:d.elecKwh, elecCost:d.elecCost,
+      totalKwhOmaxe:parseFloat((chillerKwh+d.elecKwh).toFixed(2)),
+      totalElecUnitsExcel:d.totalElecUnitsExcel, totalElecCostExcel:d.totalElecCostExcel,
+      days:d.days,remarks:`Chiller ${d.chillerKvah} kVAh = ${chillerKwh} kWh`});
+  });
+
+  // ── DDN 2025/2026 ──
+  const ddnData=[
+    {month:'April',year:2025,kwh:24666,cost:221312,days:30},
+    {month:'May',year:2025,kwh:7092,cost:72365,days:31},
+    {month:'June',year:2025,kwh:15213.6,cost:152691,days:30},
+    {month:'July',year:2025,kwh:12028.2,cost:108141,days:31},
+    {month:'August',year:2025,kwh:9612,cost:98925,days:31},
+    {month:'September',year:2025,kwh:9779.4,cost:102661,days:30},
+    {month:'October',year:2025,kwh:7713.3,cost:81874,days:31},
+    {month:'November',year:2025,kwh:6493.5,cost:69585,days:30},
+    {month:'December',year:2025,kwh:6366.9,cost:70248,days:31},
+    {month:'January',year:2026,kwh:6872.4,cost:77266,days:31},
+    {month:'February',year:2026,kwh:5904.6,cost:67520.52,days:28},
+  ];
+  ddnData.forEach(d=>records.push({site:'DDN',floor:'3rd Floor',month:d.month,year:d.year,kwh:d.kwh,cost:d.cost,days:d.days,remarks:''}));
+
+  // ── GOA 2025/2026 ──
+  const goaData=[
+    {month:'September',year:2025,prevReading:12316,finalReading:12975,elecCost:9486,fixedUnit:0,fixedCostDirect:0,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:659,totalElecCostExcel:9486},
+    {month:'October',year:2025,prevReading:12975,finalReading:14605,elecCost:20631,fixedUnit:0,fixedCostDirect:0,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:1630,totalElecCostExcel:20631},
+    {month:'November',year:2025,prevReading:14605,finalReading:15699,elecCost:14389.97,fixedUnit:0,fixedCostDirect:0,dgUnits:0,dgRate:0,days:30,totalElecUnitsExcel:1094,totalElecCostExcel:14389.97},
+    {month:'December',year:2025,prevReading:15699,finalReading:16800,elecCost:13844,fixedUnit:0,fixedCostDirect:0,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:1101,totalElecCostExcel:13844},
+    {month:'January',year:2026,prevReading:16800,finalReading:17710,elecCost:11529,fixedUnit:0,fixedCostDirect:0,dgUnits:0,dgRate:0,days:31,totalElecUnitsExcel:910,totalElecCostExcel:11529},
+  ];
+  goaData.forEach(d=>records.push({site:'Goa',floor:'1st & 2nd Floor',...d,remarks:''}));
+
+  saveData(records);
+}
+
+// ══════════════════════════════════════
+// CALCULATIONS
+// ══════════════════════════════════════
+function calcRecord(r){
+  if(r.site==='MCC'||r.site==='DDN'){
+    const kwh=r.kwh||0, cost=r.cost||0;
+    const rate=kwh>0?cost/kwh:0;
+    const perDay=r.days>0?kwh/r.days:0;
+    const sqft=SITES[r.site]?.sqft||1;
+    return {...r,totalKwh:kwh,totalCost:cost,elecCost:cost,elecUnits:kwh,
+      totalElecUnits:kwh,totalElecCost:cost,ratePerUnit:rate,finalRatePerUnit:rate,
+      fixedCost:0,dgCost:0,dgUnits:r.dgUnits||0,
+      perDayConsumption:perDay,perSqftUnit:kwh/sqft,perSqftCost:cost/sqft,sqft};
+  }
+  // Omaxe: chillerKwh + elecKwh = total; use pre-stored Excel totals
+  if(r.site==='Omaxe' && r.chillerKwh !== undefined){
+    const sqft=SITES.Omaxe?.sqft||1;
+    const chillerKwh=r.chillerKwh||0;
+    const elecKwh=r.elecKwh||0;
+    const elecCost=r.elecCost||0;
+    // Use pre-stored Excel total if available, else compute
+    const totalU=r.totalElecUnitsExcel!=null?r.totalElecUnitsExcel:(chillerKwh+elecKwh);
+    const totalC=r.totalElecCostExcel!=null?r.totalElecCostExcel:elecCost;
+    const rate=totalU>0?totalC/totalU:0;
+    const perDay=r.days>0?totalU/r.days:0;
+    return {...r,totalKwh:totalU,elecUnits:elecKwh,elecCost,ratePerUnit:rate,
+      dgCost:0,fixedCost:0,
+      totalElecUnits:totalU,totalElecCost:totalC,
+      finalRatePerUnit:rate,
+      perDayConsumption:perDay,perSqftUnit:totalU/sqft,perSqftCost:totalC/sqft,sqft,
+      chillerKwh,chillerCost:r.chillerCost||0};
+  }
+  // Standard: use pre-stored Excel totals when available (includes elec+fixed+DG)
+  const sqft=SITES[r.site]?.sqft||1;
+  const elecUnits=(r.finalReading||0)-(r.prevReading||0);
+  const elecCost=r.elecCost||0;
+  const ratePerUnit=elecUnits>0?elecCost/elecUnits:0;
+  const dgCost=(r.dgUnits||0)*(r.dgRate||0);
+  const fixedCost=r.fixedCostDirect>0?r.fixedCostDirect:((r.fixedUnit||0)*(r.fixedEnergyRate||0));
+  // Use Excel-provided totals if stored; else fall back to computed
+  const totalElecUnits=r.totalElecUnitsExcel!=null?r.totalElecUnitsExcel:elecUnits+((r.dgUnits||0))+(r.fixedUnit||0);
+  const totalElecCost=r.totalElecCostExcel!=null?r.totalElecCostExcel:elecCost+dgCost+fixedCost;
+  const finalRatePerUnit=totalElecUnits>0?totalElecCost/totalElecUnits:0;
+  const perDay=(r.days||1)>0?totalElecUnits/(r.days||1):0;
+  return {...r,totalKwh:elecUnits,elecUnits,elecCost,ratePerUnit,dgCost,fixedCost,
+    totalElecUnits,totalElecCost,finalRatePerUnit,
+    perDayConsumption:perDay,perSqftUnit:totalElecUnits/sqft,perSqftCost:totalElecCost/sqft,sqft};
+}
+
+function getComputed(){ return records.map(calcRecord); }
+
+// ══════════════════════════════════════
+// CHART INSTANCES
+// ══════════════════════════════════════
+let charts={};
+function destroyChart(id){ if(charts[id]){charts[id].destroy();delete charts[id];} }
+
+const LIGHT_OPTS={
+  responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:'#475569',font:{family:'Nunito',size:11,weight:'700'},boxWidth:10}}},
+  scales:{
+    x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{color:'rgba(0,0,0,0.06)'}},
+    y:{ticks:{color:'#94a3b8',font:{size:10}},grid:{color:'rgba(0,0,0,0.06)'}}
+  }
+};
+
+// ══════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════
+const PAGE_TITLES={'overview':'Overview Dashboard','data-entry':'Add / Update Record','mcc-floors':'MCC – Floor View','compare':'Compare Sites','trends':'Trends & Analysis','site-analysis':'Site Analysis','table-view':'Data Table'};
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+id+"'"))n.classList.add('active');});
+  document.getElementById('page-title').textContent=PAGE_TITLES[id]||'';
+  if(id==='overview') renderOverview();
+  if(id==='compare') renderCompare();
+  if(id==='trends') renderTrends();
+  if(id==='table-view') renderTable();
+  if(id==='mcc-floors') renderMccFloors();
+  if(id==='site-analysis') renderSiteAnalysis();
+}
+
+// ══════════════════════════════════════
+// POPULATE SELECTS
+// ══════════════════════════════════════
+function populateSelects(){
+  const siteNames=Object.keys(SITES);
+  ['ov-year','cmp-year','tbl-year','tr-from','tr-to','mcc-year'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    YEARS.forEach(y=>{if(!el.querySelector(`option[value="${y}"]`)){const o=document.createElement('option');o.value=y;o.textContent=y;el.appendChild(o);}});
+  });
+  const entYear=document.getElementById('ent-year');
+  YEARS.forEach(y=>{if(!entYear.querySelector(`option[value="${y}"]`)){const o=document.createElement('option');o.value=y;o.textContent=y;entYear.appendChild(o);}});
+  ['ov-site','cmp-siteA','cmp-siteB','tr-site','tbl-site','sa-site'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    siteNames.forEach(s=>{if(!el.querySelector(`option[value="${s}"]`)){const o=document.createElement('option');o.value=s;o.textContent=s;el.appendChild(o);}});
+  });
+  const nav=document.getElementById('site-nav-list');
+  nav.innerHTML=siteNames.map((s,i)=>`<div class="nav-item" onclick="filterToSite('${s}')"><span style="width:8px;height:8px;border-radius:50%;background:${COLORS[i%COLORS.length]};display:inline-block"></span>${s}</div>`).join('');
+  document.getElementById('tr-from').value=2025;
+  document.getElementById('tr-to').value=2026;
+  document.getElementById('data-count-badge').textContent=records.length+' records';
+}
+
+function filterToSite(s){document.getElementById('ov-site').value=s;showPage('overview');}
+
+// ══════════════════════════════════════
+// AGGREGATE
+// ══════════════════════════════════════
+function aggregate(data,period){
+  const grouped={};
+  data.forEach(r=>{
+    let key,sortKey;const mi=MONTHS.indexOf(r.month);
+    if(period==='monthly'){
+      sortKey=`${r.year}-${String(mi+1).padStart(2,'0')}`;
+      key=`${sortKey} ${r.month} ${r.year}`;
+    } else if(period==='quarterly'){
+      const q=Math.floor(mi/3)+1;
+      sortKey=`${r.year}-Q${q}`;
+      key=`${sortKey} Q${q} ${r.year}`;
+    } else if(period==='halfyearly'){
+      const h=mi<6?'H1':'H2';
+      sortKey=`${r.year}-${h}`;
+      key=`${sortKey} ${h} ${r.year}`;
+    } else {
+      sortKey=`${r.year}`;
+      key=`${sortKey} ${r.year}`;
+    }
+    if(!grouped[key])grouped[key]={label:key.split(' ').slice(1).join(' '),sortKey,totalKwh:0,totalCost:0,totalElecUnits:0,totalElecCost:0,rateSum:0,rateCount:0,perDayArr:[],perSqftArr:[]};
+    const g=grouped[key];
+    g.totalKwh+=r.totalKwh||0;g.totalCost+=r.totalElecCost||0;
+    g.totalElecUnits+=r.totalElecUnits||0;g.totalElecCost+=r.totalElecCost||0;
+    if(r.finalRatePerUnit>0){g.rateSum+=r.finalRatePerUnit;g.rateCount++;}
+    g.perDayArr.push(r.perDayConsumption||0);g.perSqftArr.push(r.perSqftUnit||0);
+  });
+  const arr=Object.values(grouped);
+  arr.forEach(g=>{
+    g.finalRatePerUnit=g.rateCount>0?g.rateSum/g.rateCount:0;
+    g.perDayConsumption=g.perDayArr.reduce((a,b)=>a+b,0)/Math.max(g.perDayArr.length,1);
+  });
+  // Sort strictly by sortKey (chronological)
+  return arr.sort((a,b)=>a.sortKey<b.sortKey?-1:a.sortKey>b.sortKey?1:0);
+}
+
+// ══════════════════════════════════════
+// OVERVIEW
+// ══════════════════════════════════════
+let mainChartType='bar';
+function setMainChartType(t,el){mainChartType=t;document.querySelectorAll('#page-overview .pill').forEach(p=>p.classList.remove('active'));el.classList.add('active');renderOverview();}
+
+function renderOverview(){
+  let data=getComputed();
+  const site=document.getElementById('ov-site').value;
+  const year=document.getElementById('ov-year').value;
+  const period=document.getElementById('ov-period').value;
+  const metric=document.getElementById('ov-metric').value;
+  if(site!=='ALL')data=data.filter(r=>r.site===site);
+  if(year!=='ALL')data=data.filter(r=>r.year==year);
+
+  const totalKwh=data.reduce((a,r)=>a+(r.totalElecUnits||0),0);
+  const totalCost=data.reduce((a,r)=>a+(r.totalElecCost||0),0);
+  const rates=data.filter(r=>r.finalRatePerUnit>0).map(r=>r.finalRatePerUnit);
+  const avgRate=rates.length?rates.reduce((a,b)=>a+b,0)/rates.length:0;
+  const siteSet=new Set(data.map(r=>r.site));
+
+  document.getElementById('kpi-kwh').innerHTML=fmt(totalKwh)+'<span class="kpi-unit">kWh</span>';
+  document.getElementById('kpi-cost').innerHTML='₹'+fmtC(totalCost)+'<span class="kpi-unit">INR</span>';
+  document.getElementById('kpi-rate').innerHTML=avgRate.toFixed(2)+'<span class="kpi-unit">₹/kWh</span>';
+  document.getElementById('kpi-sites').innerHTML=siteSet.size;
+  document.getElementById('kpi-sites-ch').textContent=Array.from(siteSet).join(', ')||'No data';
+
+  const agg=aggregate(data,period);
+  const labels=agg.map(a=>a.label);
+  const vals=agg.map(a=>a[metric]||a.totalElecUnits||0);
+
+  destroyChart('mainChart');
+  charts.mainChart=new Chart(document.getElementById('mainChart'),{
+    type:mainChartType==='bar'?'bar':'line',
+    data:{labels,datasets:[{label:document.getElementById('ov-metric').selectedOptions[0].text,data:vals,
+      backgroundColor:mainChartType==='bar'?'rgba(99,102,241,0.65)':'rgba(99,102,241,0.1)',
+      borderColor:'#6366f1',borderWidth:2,tension:.4,fill:mainChartType==='line',pointBackgroundColor:'#6366f1',pointRadius:4}]},
+    options:LIGHT_OPTS
+  });
+
+  const siteTotals={};
+  getComputed().filter(r=>year==='ALL'||r.year==year).forEach(r=>{siteTotals[r.site]=(siteTotals[r.site]||0)+(r.totalElecUnits||0);});
+  destroyChart('pieChart');
+  const siteKeys=Object.keys(siteTotals).filter(k=>siteTotals[k]>0);
+  charts.pieChart=new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{labels:siteKeys,datasets:[{data:siteKeys.map(k=>siteTotals[k]),backgroundColor:COLORS,borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#475569',font:{size:11,weight:'700'},boxWidth:10}}}}
+  });
+
+  destroyChart('scatterChart');
+  charts.scatterChart=new Chart(document.getElementById('scatterChart'),{
+    type:'scatter',
+    data:{datasets:Object.keys(SITES).map((s,i)=>({
+      label:s,
+      data:getComputed().filter(r=>r.site===s&&(year==='ALL'||r.year==year)).map(r=>({x:r.totalElecUnits||0,y:r.totalElecCost||0})),
+      backgroundColor:COLORS[i%COLORS.length]+'cc',pointRadius:5
+    })).filter(ds=>ds.data.length>0)},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#475569',font:{size:10,weight:'700'},boxWidth:8}}},
+      scales:{x:{title:{display:true,text:'kWh',color:'#94a3b8',font:{size:10}},ticks:{color:'#94a3b8'},grid:{color:'rgba(0,0,0,0.06)'}},
+        y:{title:{display:true,text:'INR',color:'#94a3b8',font:{size:10}},ticks:{color:'#94a3b8'},grid:{color:'rgba(0,0,0,0.06)'}}}}
+  });
+}
+
+// ══════════════════════════════════════
+// DATA ENTRY
+// ══════════════════════════════════════
+function onSiteSelect(){
+  const s=document.getElementById('ent-site').value;
+  const si=SITES[s];
+  if(si){
+    document.getElementById('ent-address').textContent=si.address;
+    document.getElementById('ent-sqft').value=si.sqft;
+    if(si.type==='mcc'){
+      document.getElementById('floor-group').style.display='';
+      document.getElementById('mcc-fields').style.display='';
+      document.getElementById('standard-fields').style.display='none';
+      const floorSel=document.getElementById('ent-floor');
+      floorSel.innerHTML='<option value="">Select floor...</option>';
+      si.floors.forEach(f=>{const o=document.createElement('option');o.value=f;o.textContent=f+' Floor';floorSel.appendChild(o);});
+    } else {
+      document.getElementById('floor-group').style.display='none';
+      document.getElementById('mcc-fields').style.display='none';
+      document.getElementById('standard-fields').style.display='';
+      document.getElementById('ent-floor').value=si.floors[0]||'';
+    }
+  } else {
+    document.getElementById('ent-address').textContent='Select a site to see address';
+    document.getElementById('floor-group').style.display='none';
+    document.getElementById('mcc-fields').style.display='none';
+    document.getElementById('standard-fields').style.display='';
+  }
+  calcFields();
+}
+
+function onFloorChange(){calcFields();}
+
+function calcFields(){
+  const site=document.getElementById('ent-site').value;
+  if(site==='MCC'||site==='DDN'){
+    const kwh=parseFloat(document.getElementById('mcc-kwh').value)||0;
+    const cost=parseFloat(document.getElementById('mcc-cost').value)||0;
+    const days=parseFloat(document.getElementById(site==='MCC'?'mcc-days':'ent-days').value)||1;
+    const sqft=parseFloat(document.getElementById('ent-sqft').value)||1;
+    set('c-total-kwh',fmt(kwh)+' kWh');
+    set('c-rate','₹'+(kwh>0?cost/kwh:0).toFixed(4));
+    set('c-dg-cost','—');set('c-fix-cost','—');
+    set('c-total-elec',fmt(kwh)+' kWh');
+    set('c-total-elec-cost','₹'+fmtC(cost));
+    set('c-final-rate','₹'+(kwh>0?cost/kwh:0).toFixed(4));
+    set('c-per-day',(kwh/days).toFixed(2));
+    return;
+  }
+  const prev=parseFloat(document.getElementById('ent-prev').value)||0;
+  const fin=parseFloat(document.getElementById('ent-final').value)||0;
+  const cost=parseFloat(document.getElementById('ent-cost').value)||0;
+  const dgU=parseFloat(document.getElementById('ent-dg-units').value)||0;
+  const dgR=parseFloat(document.getElementById('ent-dg-rate').value)||0;
+  const fxU=parseFloat(document.getElementById('ent-fix-unit').value)||0;
+  const fxCostD=parseFloat(document.getElementById('ent-fix-cost-direct').value)||0;
+  const fxR=parseFloat(document.getElementById('ent-fix-rate').value)||0;
+  const days=parseFloat(document.getElementById('ent-days').value)||1;
+  const sqft=parseFloat(document.getElementById('ent-sqft').value)||1;
+  const elecUnits=fin-prev;
+  const rate=elecUnits>0?cost/elecUnits:0;
+  const dgCost=dgU*dgR;
+  const fixedCost=fxCostD>0?fxCostD:fxU*fxR;
+  const totalElec=elecUnits+dgU+fxU;
+  const totalElecCost=cost+dgCost+fixedCost;
+  const finalRate=totalElec>0?totalElecCost/totalElec:0;
+  const perDay=totalElec/days;
+  set('c-total-kwh',fmt(elecUnits)+' kWh');
+  set('c-rate','₹'+rate.toFixed(4));
+  set('c-dg-cost','₹'+fmtC(dgCost));
+  set('c-fix-cost','₹'+fmtC(fixedCost));
+  set('c-total-elec',fmt(totalElec)+' kWh');
+  set('c-total-elec-cost','₹'+fmtC(totalElecCost));
+  set('c-final-rate','₹'+finalRate.toFixed(4));
+  set('c-per-day',perDay.toFixed(2));
+}
+
+function set(id,v){const el=document.getElementById(id);if(el)el.textContent=v;}
+
+function saveRecord(){
+  const site=document.getElementById('ent-site').value;
+  const month=document.getElementById('ent-month').value;
+  const year=parseInt(document.getElementById('ent-year').value);
+  if(!site||!month||!year){showToast('⚠️ Please select Site, Month, and Year','warn');return;}
+
+  let rec={site,month,year,remarks:''};
+
+  if(site==='MCC'){
+    const floor=document.getElementById('ent-floor').value;
+    if(!floor){showToast('⚠️ Please select a Floor for MCC','warn');return;}
+    rec={...rec,floor,kwh:parseFloat(document.getElementById('mcc-kwh').value)||0,
+      cost:parseFloat(document.getElementById('mcc-cost').value)||0,
+      days:parseInt(document.getElementById('mcc-days').value)||30,
+      remarks:document.getElementById('mcc-remarks').value};
+  } else if(site==='DDN'){
+    rec={...rec,floor:SITES[site].floors[0],kwh:parseFloat(document.getElementById('mcc-kwh').value)||0,
+      cost:parseFloat(document.getElementById('mcc-cost').value)||0,
+      days:parseInt(document.getElementById('mcc-days').value)||30,
+      remarks:document.getElementById('mcc-remarks').value};
+  } else {
+    rec={...rec,floor:SITES[site]?.floors[0]||'',
+      prevReading:parseFloat(document.getElementById('ent-prev').value)||0,
+      finalReading:parseFloat(document.getElementById('ent-final').value)||0,
+      elecCost:parseFloat(document.getElementById('ent-cost').value)||0,
+      dgUnits:parseFloat(document.getElementById('ent-dg-units').value)||0,
+      dgRate:parseFloat(document.getElementById('ent-dg-rate').value)||0,
+      fixedUnit:parseFloat(document.getElementById('ent-fix-unit').value)||0,
+      fixedCostDirect:parseFloat(document.getElementById('ent-fix-cost-direct').value)||0,
+      fixedEnergyRate:parseFloat(document.getElementById('ent-fix-rate').value)||0,
+      days:parseInt(document.getElementById('ent-days').value)||30,
+      remarks:document.getElementById('ent-remarks').value};
+  }
+
+  const key=site==='MCC'?r=>r.site===site&&r.month===month&&r.year===year&&r.floor===rec.floor:r=>r.site===site&&r.month===month&&r.year===year;
+  const idx=records.findIndex(key);
+  if(idx>=0) records[idx]=rec; else records.push(rec);
+  saveData(records);
+  document.getElementById('data-count-badge').textContent=records.length+' records';
+  showToast(idx>=0?'✓ Record updated!':'✓ Record saved!');
+}
+
+function clearEntry(){
+  ['ent-site','ent-month','ent-year','ent-floor'].forEach(id=>document.getElementById(id).value='');
+  ['ent-prev','ent-final','ent-cost','ent-dg-units','ent-dg-rate','ent-fix-unit','ent-fix-cost-direct','ent-fix-rate','ent-days','ent-remarks','ent-sqft','mcc-kwh','mcc-cost','mcc-days','mcc-remarks'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('ent-address').textContent='Select a site to see address';
+  ['c-total-kwh','c-rate','c-dg-cost','c-fix-cost','c-total-elec','c-total-elec-cost','c-final-rate','c-per-day'].forEach(id=>set(id,'—'));
+  document.getElementById('mcc-fields').style.display='none';
+  document.getElementById('standard-fields').style.display='';
+  document.getElementById('floor-group').style.display='none';
+}
+
+// ══════════════════════════════════════
+// MCC FLOORS PAGE
+// ══════════════════════════════════════
+let currentMccFloor='3rd';
+function setMccTab(floor,el){
+  currentMccFloor=floor;
+  document.querySelectorAll('#page-mcc-floors .floor-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderMccFloorTable();
+}
+
+function renderMccFloors(){
+  const year=document.getElementById('mcc-year').value;
+  const month=document.getElementById('mcc-month').value;
+  let mccData=getComputed().filter(r=>r.site==='MCC');
+  if(year!=='ALL') mccData=mccData.filter(r=>r.year==year);
+  if(month!=='ALL') mccData=mccData.filter(r=>r.month===month);
+
+  const floors=['3rd','4th','5th'];
+  const floorColors=['#6366f1','#0ea5e9','#22c55e'];
+  const floorPastel=['#eff6ff','#f0fdf4','#faf5ff'];
+  const floorBorder=['#bfdbfe','#86efac','#e9d5ff'];
+  const floorText=['#1e3a8a','#14532d','#4c1d95'];
+
+  // Summary cards
+  let summaryHtml='';
+  let totalKwh=0, totalCost=0;
+  floors.forEach((f,i)=>{
+    const fData=mccData.filter(r=>r.floor===f);
+    const kwh=fData.reduce((a,r)=>a+(r.totalElecUnits||0),0);
+    const cost=fData.reduce((a,r)=>a+(r.totalElecCost||0),0);
+    totalKwh+=kwh; totalCost+=cost;
+    summaryHtml+=`<div class="floor-summary-card" style="background:${floorPastel[i]};border-color:${floorBorder[i]}">
+      <h4 style="color:${floorText[i]}">${f} Floor</h4>
+      <div class="floor-stat-lbl">Total Units</div><div class="floor-stat" style="color:${floorColors[i]}">${fmt(kwh)} kWh</div>
+      <div class="floor-stat-lbl" style="margin-top:6px">Total Cost</div><div class="floor-stat" style="color:${floorColors[i]}">₹${fmtC(cost)}</div>
+      <div class="floor-stat-lbl" style="margin-top:6px">Avg Rate</div><div class="floor-stat" style="color:${floorColors[i]};font-size:12px">${kwh>0?(cost/kwh).toFixed(2):0} ₹/kWh</div>
+    </div>`;
+  });
+  summaryHtml+=`<div class="floor-summary-card total-card">
+    <h4>🏢 Combined Total</h4>
+    <div class="floor-stat-lbl">All Floors Units</div><div class="floor-stat" style="color:var(--accent)">${fmt(totalKwh)} kWh</div>
+    <div class="floor-stat-lbl" style="margin-top:6px">All Floors Cost</div><div class="floor-stat" style="color:var(--accent)">₹${fmtC(totalCost)}</div>
+    <div class="floor-stat-lbl" style="margin-top:6px">Avg Rate</div><div class="floor-stat" style="color:var(--accent);font-size:12px">${totalKwh>0?(totalCost/totalKwh).toFixed(2):0} ₹/kWh</div>
+  </div>`;
+  document.getElementById('mcc-summary-cards').innerHTML=summaryHtml;
+
+  // Charts
+  const allMonths=[...new Set(mccData.map(r=>r.month+' '+r.year))].sort((a,b)=>{
+    const [ma,ya]=a.split(' ');const [mb,yb]=b.split(' ');
+    if(ya!==yb)return ya-yb;return MONTHS.indexOf(ma)-MONTHS.indexOf(mb);
+  });
+  const labels=allMonths.length>12?allMonths.slice(-12):allMonths;
+
+  destroyChart('mccFloorUnitChart');
+  charts.mccFloorUnitChart=new Chart(document.getElementById('mccFloorUnitChart'),{
+    type:'bar',
+    data:{labels,datasets:floors.map((f,i)=>({
+      label:f+' Floor',
+      data:labels.map(l=>{const [m,y]=l.split(' ');const r=mccData.find(x=>x.floor===f&&x.month===m&&x.year==y);return r?r.totalElecUnits||0:0;}),
+      backgroundColor:floorColors[i]+'99',borderColor:floorColors[i],borderWidth:1.5
+    }))},
+    options:{...LIGHT_OPTS,scales:{x:{ticks:{color:'#94a3b8',font:{size:9}},grid:{color:'rgba(0,0,0,0.05)'},stacked:false},y:{ticks:{color:'#94a3b8',font:{size:9}},grid:{color:'rgba(0,0,0,0.05)'}}}}
+  });
+
+  destroyChart('mccFloorCostChart');
+  charts.mccFloorCostChart=new Chart(document.getElementById('mccFloorCostChart'),{
+    type:'bar',
+    data:{labels,datasets:floors.map((f,i)=>({
+      label:f+' Floor',
+      data:labels.map(l=>{const [m,y]=l.split(' ');const r=mccData.find(x=>x.floor===f&&x.month===m&&x.year==y);return r?r.totalElecCost||0:0;}),
+      backgroundColor:floorColors[i]+'99',borderColor:floorColors[i],borderWidth:1.5
+    }))},
+    options:{...LIGHT_OPTS,scales:{x:{ticks:{color:'#94a3b8',font:{size:9}},grid:{color:'rgba(0,0,0,0.05)'}},y:{ticks:{color:'#94a3b8',font:{size:9}},grid:{color:'rgba(0,0,0,0.05)'}}}}
+  });
+
+  renderMccFloorTable();
+}
+
+function renderMccFloorTable(){
+  const year=document.getElementById('mcc-year').value;
+  const month=document.getElementById('mcc-month').value;
+  let mccData=getComputed().filter(r=>r.site==='MCC');
+  if(year!=='ALL') mccData=mccData.filter(r=>r.year==year);
+  if(month!=='ALL') mccData=mccData.filter(r=>r.month===month);
+
+  const isAll=currentMccFloor==='ALL';
+  document.getElementById('mcc-table-title').textContent=isAll?'Combined – All Floors':currentMccFloor+' Floor – Detail';
+
+  if(isAll){
+    // Combined table
+    const allMonths=[...new Set(mccData.map(r=>r.month+' '+r.year))];
+    allMonths.sort((a,b)=>{const [ma,ya]=a.split(' ');const [mb,yb]=b.split(' ');if(ya!==yb)return ya-yb;return MONTHS.indexOf(ma)-MONTHS.indexOf(mb);});
+    document.getElementById('mcc-detail-thead').innerHTML=`<th>Month</th><th>Year</th><th>3rd Floor (kWh)</th><th>3rd Floor (₹)</th><th>4th Floor (kWh)</th><th>4th Floor (₹)</th><th>5th Floor (kWh)</th><th>5th Floor (₹)</th><th style="background:#eff6ff;color:#1e3a8a">Total (kWh)</th><th style="background:#eff6ff;color:#1e3a8a">Total (₹)</th><th>Actions</th>`;
+    const rows=allMonths.map(ml=>{
+      const [m,y]=ml.split(' ');
+      const r3=mccData.find(r=>r.floor==='3rd'&&r.month===m&&r.year==y);
+      const r4=mccData.find(r=>r.floor==='4th'&&r.month===m&&r.year==y);
+      const r5=mccData.find(r=>r.floor==='5th'&&r.month===m&&r.year==y);
+      const tot=(r3?r3.totalElecUnits:0)+(r4?r4.totalElecUnits:0)+(r5?r5.totalElecUnits:0);
+      const totC=(r3?r3.totalElecCost:0)+(r4?r4.totalElecCost:0)+(r5?r5.totalElecCost:0);
+      const editBtns=[r3,r4,r5].map((r,i)=>r?`<button class="action-btn" title="Edit ${['3rd','4th','5th'][i]} Floor" onclick="openEdit('${r.site}','${r.month}',${r.year},'${r.floor}')">✏️</button>`:'').join('');
+      return `<tr>
+        <td>${m}</td><td>${y}</td>
+        <td>${r3?fmt(r3.totalElecUnits):''}</td><td>${r3?'₹'+fmtC(r3.totalElecCost):''}</td>
+        <td>${r4?fmt(r4.totalElecUnits):''}</td><td>${r4?'₹'+fmtC(r4.totalElecCost):''}</td>
+        <td>${r5?fmt(r5.totalElecUnits):''}</td><td>${r5?'₹'+fmtC(r5.totalElecCost):''}</td>
+        <td style="background:#eff6ff;font-weight:800;color:#1e3a8a">${fmt(tot)}</td>
+        <td style="background:#eff6ff;font-weight:800;color:#1e3a8a">₹${fmtC(totC)}</td>
+        <td>${editBtns}</td>
+      </tr>`;
+    });
+    // Total row
+    const totKwh=mccData.reduce((a,r)=>a+(r.totalElecUnits||0),0);
+    const totCost=mccData.reduce((a,r)=>a+(r.totalElecCost||0),0);
+    rows.push(`<tr style="background:var(--h-blue);font-weight:800"><td colspan="8" style="text-align:right;font-weight:800">Grand Total</td><td style="font-weight:800;color:var(--accent)">${fmt(totKwh)}</td><td style="font-weight:800;color:var(--accent)">₹${fmtC(totCost)}</td><td></td></tr>`);
+    document.getElementById('mcc-detail-tbody').innerHTML=rows.join('');
+  } else {
+    const fData=mccData.filter(r=>r.floor===currentMccFloor).sort((a,b)=>a.year-b.year||MONTHS.indexOf(a.month)-MONTHS.indexOf(b.month));
+    document.getElementById('mcc-detail-thead').innerHTML=`<th>Month</th><th>Year</th><th>Units (kWh)</th><th>Cost (₹)</th><th>Rate/Unit (₹)</th><th>Per Day (kWh)</th><th>Days</th><th>Remarks</th><th>Actions</th>`;
+    const rows=fData.map(r=>`<tr>
+      <td>${r.month}</td><td>${r.year}</td>
+      <td>${fmt(r.totalElecUnits)}</td><td>₹${fmtC(r.totalElecCost)}</td>
+      <td>${r.finalRatePerUnit.toFixed(2)}</td><td>${r.perDayConsumption.toFixed(1)}</td>
+      <td>${r.days||''}</td><td>${r.remarks||'—'}</td>
+      <td><button class="action-btn" title="Edit" onclick="openEdit('${r.site}','${r.month}',${r.year},'${r.floor}')">✏️</button><button class="action-btn" title="Delete" onclick="confirmDelete('${r.site}','${r.month}',${r.year},'${r.floor}')">🗑</button></td>
+    </tr>`);
+    // Total row
+    const totKwh=fData.reduce((a,r)=>a+(r.totalElecUnits||0),0);
+    const totCost=fData.reduce((a,r)=>a+(r.totalElecCost||0),0);
+    rows.push(`<tr style="background:var(--h-blue);font-weight:800"><td>Total</td><td></td><td style="color:var(--accent)">${fmt(totKwh)}</td><td style="color:var(--accent)">₹${fmtC(totCost)}</td><td></td><td></td><td></td><td></td><td></td></tr>`);
+    document.getElementById('mcc-detail-tbody').innerHTML=rows.join('');
+  }
+}
+
+// ══════════════════════════════════════
+// EDIT / DELETE FUNCTIONALITY
+// ══════════════════════════════════════
+let editingRecord=null;
+function openEdit(site,month,year,floor){
+  const key=floor?r=>r.site===site&&r.month===month&&r.year==year&&r.floor===floor:r=>r.site===site&&r.month===month&&r.year==year;
+  const rec=records.find(key);
+  if(!rec){showToast('Record not found','warn');return;}
+  editingRecord={site,month,year:parseInt(year),floor};
+  document.getElementById('modal-title').textContent='✏️ Edit — '+site+(floor?' ('+floor+' Floor)':'')+' — '+month+' '+year;
+  document.getElementById('modal-sub').textContent='Update the values below. Leave blank/0 if not applicable.';
+
+  let html='';
+  if(site==='MCC'||site==='DDN'){
+    html=`<div class="entry-grid">
+      <div class="field-group"><label>Units Consumed (kWh)</label><input type="number" id="m-kwh" value="${rec.kwh||''}" oninput="calcModalMcc()"></div>
+      <div class="field-group"><label>Cost (₹)</label><input type="number" id="m-cost" value="${rec.cost||''}" oninput="calcModalMcc()"></div>
+      <div class="field-group"><label>Days</label><input type="number" id="m-days" value="${rec.days||30}" oninput="calcModalMcc()"></div>
+      <div class="field-group"><label>Remarks</label><input type="text" id="m-remarks" value="${rec.remarks||''}"></div>
+    </div>
+    <div class="computed-row" style="margin-top:12px">
+      <div class="computed-cell"><div class="cl">Rate/Unit</div><div class="cv" id="mc-rate">—</div></div>
+      <div class="computed-cell"><div class="cl">Per Day</div><div class="cv" id="mc-perday">—</div></div>
+    </div>`;
+  } else {
+    html=`<div class="entry-grid">
+      <div class="field-group"><label>Previous Reading</label><input type="number" id="m-prev" value="${rec.prevReading||''}" oninput="calcModal()"></div>
+      <div class="field-group"><label>Final Reading</label><input type="number" id="m-final" value="${rec.finalReading||''}" oninput="calcModal()"></div>
+      <div class="field-group"><label>Electricity Cost (₹)</label><input type="number" id="m-elecCost" value="${rec.elecCost||''}" oninput="calcModal()"></div>
+      <div class="field-group"><label>Fixed Unit (kWh)</label><input type="number" id="m-fixUnit" value="${rec.fixedUnit||''}" oninput="calcModal()"></div>
+      <div class="field-group"><label>Fixed Cost Direct (₹)</label><input type="number" id="m-fixCost" value="${rec.fixedCostDirect||''}" oninput="calcModal()"></div>
+      <div class="field-group"><label>Fixed Rate (₹/unit)</label><input type="number" id="m-fixRate" value="${rec.fixedEnergyRate||''}" oninput="calcModal()"></div>
+      <div class="field-group"><label>DG Units</label><input type="number" id="m-dgUnits" value="${rec.dgUnits||''}" oninput="calcModal()"></div>
+      <div class="field-group"><label>DG Rate (₹)</label><input type="number" id="m-dgRate" value="${rec.dgRate||''}" oninput="calcModal()"></div>
+      <div class="field-group"><label>Days</label><input type="number" id="m-days" value="${rec.days||30}" oninput="calcModal()"></div>
+      <div class="field-group"><label>Remarks</label><input type="text" id="m-remarks" value="${rec.remarks||''}"></div>
+    </div>
+    <div class="computed-row" style="margin-top:12px">
+      <div class="computed-cell"><div class="cl">Elec Units</div><div class="cv" id="mc-elecUnits">—</div></div>
+      <div class="computed-cell"><div class="cl">Rate/Unit</div><div class="cv" id="mc-rate">—</div></div>
+      <div class="computed-cell"><div class="cl">Fixed Cost</div><div class="cv" id="mc-fixCost">—</div></div>
+      <div class="computed-cell"><div class="cl">DG Cost</div><div class="cv" id="mc-dgCost">—</div></div>
+      <div class="computed-cell"><div class="cl">Total Units</div><div class="cv" id="mc-totalUnits">—</div></div>
+      <div class="computed-cell"><div class="cl">Total Cost</div><div class="cv" id="mc-totalCost">—</div></div>
+    </div>`;
+  }
+  document.getElementById('modal-form-body').innerHTML=html;
+  document.getElementById('edit-modal').classList.add('active');
+  if(site==='MCC'||site==='DDN') calcModalMcc(); else calcModal();
+}
+
+function calcModalMcc(){
+  const kwh=parseFloat(document.getElementById('m-kwh').value)||0;
+  const cost=parseFloat(document.getElementById('m-cost').value)||0;
+  const days=parseFloat(document.getElementById('m-days').value)||1;
+  const rEl=document.getElementById('mc-rate');if(rEl)rEl.textContent='₹'+(kwh>0?cost/kwh:0).toFixed(2);
+  const dEl=document.getElementById('mc-perday');if(dEl)dEl.textContent=(kwh/days).toFixed(1);
+}
+
+function calcModal(){
+  const prev=parseFloat(document.getElementById('m-prev').value)||0;
+  const fin=parseFloat(document.getElementById('m-final').value)||0;
+  const ec=parseFloat(document.getElementById('m-elecCost').value)||0;
+  const fu=parseFloat(document.getElementById('m-fixUnit').value)||0;
+  const fcD=parseFloat(document.getElementById('m-fixCost').value)||0;
+  const fr=parseFloat(document.getElementById('m-fixRate').value)||0;
+  const du=parseFloat(document.getElementById('m-dgUnits').value)||0;
+  const dr=parseFloat(document.getElementById('m-dgRate').value)||0;
+  const eu=fin-prev;
+  const fixC=fcD>0?fcD:fu*fr;
+  const dgC=du*dr;
+  const tot=eu+du+fu;
+  const totC=ec+fixC+dgC;
+  const setV=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  setV('mc-elecUnits',fmt(eu)+' kWh');setV('mc-rate','₹'+(eu>0?ec/eu:0).toFixed(2));
+  setV('mc-fixCost','₹'+fmtC(fixC));setV('mc-dgCost','₹'+fmtC(dgC));
+  setV('mc-totalUnits',fmt(tot)+' kWh');setV('mc-totalCost','₹'+fmtC(totC));
+}
+
+function saveEditedRecord(){
+  if(!editingRecord)return;
+  const {site,month,year,floor}=editingRecord;
+  const key=floor?r=>r.site===site&&r.month===month&&r.year===year&&r.floor===floor:r=>r.site===site&&r.month===month&&r.year===year;
+  const idx=records.findIndex(key);
+  if(idx<0){showToast('Record not found','warn');return;}
+
+  if(site==='MCC'||site==='DDN'){
+    records[idx]={...records[idx],
+      kwh:parseFloat(document.getElementById('m-kwh').value)||0,
+      cost:parseFloat(document.getElementById('m-cost').value)||0,
+      days:parseInt(document.getElementById('m-days').value)||30,
+      remarks:document.getElementById('m-remarks').value};
+  } else {
+    records[idx]={...records[idx],
+      prevReading:parseFloat(document.getElementById('m-prev').value)||0,
+      finalReading:parseFloat(document.getElementById('m-final').value)||0,
+      elecCost:parseFloat(document.getElementById('m-elecCost').value)||0,
+      fixedUnit:parseFloat(document.getElementById('m-fixUnit').value)||0,
+      fixedCostDirect:parseFloat(document.getElementById('m-fixCost').value)||0,
+      fixedEnergyRate:parseFloat(document.getElementById('m-fixRate').value)||0,
+      dgUnits:parseFloat(document.getElementById('m-dgUnits').value)||0,
+      dgRate:parseFloat(document.getElementById('m-dgRate').value)||0,
+      days:parseInt(document.getElementById('m-days').value)||30,
+      remarks:document.getElementById('m-remarks').value};
+  }
+  saveData(records);
+  closeModal();
+  showToast('✓ Record updated!');
+  renderTable();
+  if(document.getElementById('page-mcc-floors').classList.contains('active')) renderMccFloors();
+  if(document.getElementById('page-overview').classList.contains('active')) renderOverview();
+}
+
+function deleteRecord(){
+  if(!editingRecord)return;
+  const {site,month,year,floor}=editingRecord;
+  if(!confirm(`Delete ${site} ${floor?' ('+floor+' Floor) ':''} ${month} ${year}?`))return;
+  const key=floor?r=>!(r.site===site&&r.month===month&&r.year===year&&r.floor===floor):r=>!(r.site===site&&r.month===month&&r.year===year);
+  records=records.filter(key);
+  saveData(records);
+  closeModal();
+  showToast('🗑 Record deleted','warn');
+  renderTable();
+  document.getElementById('data-count-badge').textContent=records.length+' records';
+  if(document.getElementById('page-mcc-floors').classList.contains('active')) renderMccFloors();
+}
+
+function confirmDelete(site,month,year,floor){
+  editingRecord={site,month,year:parseInt(year),floor};
+  deleteRecord();
+}
+
+function closeModal(){document.getElementById('edit-modal').classList.remove('active');editingRecord=null;}
+
+// ══════════════════════════════════════
+// COMPARE PAGE
+// ══════════════════════════════════════
+let cmpChartType='bar';
+function setCmpType(t,el){cmpChartType=t;document.querySelectorAll('#page-compare .pill').forEach(p=>p.classList.remove('active'));el.classList.add('active');renderCompare();}
+
+function renderCompare(){
+  const sA=document.getElementById('cmp-siteA').value;
+  const sB=document.getElementById('cmp-siteB').value;
+  const year=document.getElementById('cmp-year').value;
+  const period=document.getElementById('cmp-period').value;
+  const metric=document.getElementById('cmp-metric').value;
+  const allComp=getComputed();
+  let dA=allComp.filter(r=>r.site===sA);
+  let dB=allComp.filter(r=>r.site===sB);
+  if(year!=='ALL'){dA=dA.filter(r=>r.year==year);dB=dB.filter(r=>r.year==year);}
+  const aggA=aggregate(dA,period);const aggB=aggregate(dB,period);
+  const allLabels=[...new Set([...aggA.map(a=>a.label),...aggB.map(a=>a.label)])].sort();
+  const getVal=(agg,lbl)=>{const a=agg.find(x=>x.label===lbl);if(!a)return 0;return a[metric]||a.totalElecUnits||0;};
+
+  destroyChart('cmpChart');
+  const opts={...LIGHT_OPTS};
+  if(cmpChartType==='radar'){
+    const rl=allLabels.slice(-8);
+    charts.cmpChart=new Chart(document.getElementById('cmpChart'),{type:'radar',
+      data:{labels:rl,datasets:[
+        {label:sA||'A',data:rl.map(l=>getVal(aggA,l)),backgroundColor:'rgba(99,102,241,0.15)',borderColor:'#6366f1',pointBackgroundColor:'#6366f1'},
+        {label:sB||'B',data:rl.map(l=>getVal(aggB,l)),backgroundColor:'rgba(14,165,233,0.15)',borderColor:'#0ea5e9',pointBackgroundColor:'#0ea5e9'}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#475569',font:{size:11,weight:'700'}}}},
+        scales:{r:{ticks:{color:'#94a3b8',backdropColor:'transparent'},grid:{color:'rgba(0,0,0,0.08)'},angleLines:{color:'rgba(0,0,0,0.08)'}}}}});
+  } else {
+    charts.cmpChart=new Chart(document.getElementById('cmpChart'),{type:cmpChartType,
+      data:{labels:allLabels,datasets:[
+        {label:sA||'A',data:allLabels.map(l=>getVal(aggA,l)),backgroundColor:'rgba(99,102,241,0.65)',borderColor:'#6366f1',tension:.4,fill:false,pointRadius:4},
+        {label:sB||'B',data:allLabels.map(l=>getVal(aggB,l)),backgroundColor:'rgba(14,165,233,0.65)',borderColor:'#0ea5e9',tension:.4,fill:false,pointRadius:4}]},
+      options:opts});
+  }
+
+  const totA=dA.reduce((a,r)=>a+(r.totalElecUnits||0),0);
+  const totB=dB.reduce((a,r)=>a+(r.totalElecUnits||0),0);
+  destroyChart('cmpPie');
+  charts.cmpPie=new Chart(document.getElementById('cmpPie'),{type:'pie',
+    data:{labels:[sA||'A',sB||'B'],datasets:[{data:[totA,totB],backgroundColor:['rgba(99,102,241,0.75)','rgba(14,165,233,0.75)'],borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#475569',font:{size:11,weight:'700'}}}}}});
+
+  const costA=dA.reduce((a,r)=>a+(r.totalElecCost||0),0);
+  const costB=dB.reduce((a,r)=>a+(r.totalElecCost||0),0);
+  const rateA=dA.filter(r=>r.finalRatePerUnit>0).map(r=>r.finalRatePerUnit);
+  const rateB=dB.filter(r=>r.finalRatePerUnit>0).map(r=>r.finalRatePerUnit);
+  const avgRA=rateA.length?rateA.reduce((a,b)=>a+b,0)/rateA.length:0;
+  const avgRB=rateB.length?rateB.reduce((a,b)=>a+b,0)/rateB.length:0;
+  const row=(l,a,b)=>`<tr><td style="color:var(--text3);padding:6px 0;font-size:12px;font-weight:600">${l}</td><td style="color:#6366f1;font-family:'Fira Code',monospace;font-size:12px;padding:6px 8px;font-weight:700">${a}</td><td style="color:#0ea5e9;font-family:'Fira Code',monospace;font-size:12px;font-weight:700">${b}</td></tr>`;
+  document.getElementById('cmp-stats').innerHTML=`<table style="width:100%"><tr><th style="text-align:left;font-size:10px;color:var(--text3);padding-bottom:6px;font-weight:700">Metric</th><th style="color:#6366f1;font-size:10px;font-weight:700;padding-bottom:6px">${sA||'A'}</th><th style="color:#0ea5e9;font-size:10px;font-weight:700">${sB||'B'}</th></tr>${row('Total kWh',fmt(totA),fmt(totB))}${row('Total Cost ₹',fmtC(costA),fmtC(costB))}${row('Avg ₹/kWh',avgRA.toFixed(3),avgRB.toFixed(3))}${row('Records',dA.length,dB.length)}</table>`;
+}
+
+// ══════════════════════════════════════
+// TRENDS PAGE
+// ══════════════════════════════════════
+function renderTrends(){
+  const site=document.getElementById('tr-site').value;
+  const fromY=parseInt(document.getElementById('tr-from').value)||2020;
+  const toY=parseInt(document.getElementById('tr-to').value)||2026;
+  let data=getComputed().filter(r=>r.year>=fromY&&r.year<=toY);
+  if(site!=='ALL') data=data.filter(r=>r.site===site);
+
+  const years=[...new Set(data.map(r=>r.year))].sort();
+  const heatData={};
+  data.forEach(r=>{const key=`${r.year}-${r.month}`;heatData[key]=(heatData[key]||0)+(r.totalElecUnits||0);});
+  const vals=Object.values(heatData).filter(v=>v>0);
+  const maxV=Math.max(...vals,1);const minV=Math.min(...vals,0);
+
+  const heatHtml=`<table style="border-collapse:separate;border-spacing:3px;font-size:10px;min-width:600px;width:100%">
+    <thead><tr><th style="color:var(--text3);padding:6px 8px;text-align:left;font-size:10px;font-weight:700">Year</th>
+    ${MONTHS.map(m=>`<th style="color:var(--text3);padding:6px 4px;text-align:center;font-size:9px;font-weight:700">${m.slice(0,3)}</th>`).join('')}</tr></thead>
+    <tbody>${years.map(y=>`<tr><td style="color:var(--text2);padding:4px 8px;font-weight:800">${y}</td>
+      ${MONTHS.map(m=>{const v=heatData[`${y}-${m}`]||0;const t=maxV>minV?(v-minV)/(maxV-minV):0;
+        const bg=v>0?`hsl(${220+t*60},${60+t*30}%,${92-t*35}%)`:'#f8fafc';
+        const tc=t>0.6?'#1e3a8a':'#94a3b8';
+        return `<td style="background:${bg};color:${tc};padding:6px 4px;text-align:center;border-radius:5px;font-family:'Fira Code',monospace;font-size:9px;font-weight:700" title="${m} ${y}: ${fmt(v)} kWh">${v>0?fmt(v):''}</td>`;}).join('')}
+    </tr>`).join('')}</tbody></table>`;
+  document.getElementById('heatmap-wrap').innerHTML=heatHtml;
+
+  const yoyData={};
+  data.forEach(r=>{yoyData[r.year]=(yoyData[r.year]||0)+(r.totalElecUnits||0);});
+  const yoyYears=Object.keys(yoyData).sort();
+  const yoyGrowth=yoyYears.map((y,i)=>{if(i===0)return 0;const prev=yoyData[yoyYears[i-1]];return prev>0?((yoyData[y]-prev)/prev)*100:0;});
+
+  destroyChart('yoyChart');
+  charts.yoyChart=new Chart(document.getElementById('yoyChart'),{type:'bar',
+    data:{labels:yoyYears,datasets:[{label:'YoY Growth %',data:yoyGrowth,backgroundColor:yoyGrowth.map(v=>v>=0?'rgba(239,68,68,0.65)':'rgba(34,197,94,0.65)'),borderColor:yoyGrowth.map(v=>v>=0?'#ef4444':'#22c55e'),borderWidth:1.5}]},
+    options:{...LIGHT_OPTS,plugins:{...LIGHT_OPTS.plugins,legend:{display:false}},scales:{...LIGHT_OPTS.scales,y:{...LIGHT_OPTS.scales.y,ticks:{...LIGHT_OPTS.scales.y.ticks,callback:v=>v.toFixed(1)+'%'}}}}});
+
+  const rateByYear={};
+  data.forEach(r=>{if(!rateByYear[r.year])rateByYear[r.year]=[];if(r.finalRatePerUnit>0)rateByYear[r.year].push(r.finalRatePerUnit);});
+  const rateYears=Object.keys(rateByYear).sort();
+  const avgRates=rateYears.map(y=>{const a=rateByYear[y];return a.length?a.reduce((s,v)=>s+v,0)/a.length:0;});
+  destroyChart('rateChart');
+  charts.rateChart=new Chart(document.getElementById('rateChart'),{type:'line',
+    data:{labels:rateYears,datasets:[{label:'Avg ₹/kWh',data:avgRates,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.08)',tension:.4,fill:true,pointBackgroundColor:'#f59e0b',pointRadius:4}]},
+    options:LIGHT_OPTS});
+}
+
+// ══════════════════════════════════════
+// SITE ANALYSIS — Same-site comparison
+// ══════════════════════════════════════
+let saChartType='bar';
+function setSaType(t,el){saChartType=t;document.querySelectorAll('#page-site-analysis .pill').forEach(p=>p.classList.remove('active'));el.classList.add('active');renderSiteAnalysis();}
+
+function renderSiteAnalysis(){
+  const site=document.getElementById('sa-site').value;
+  const period=document.getElementById('sa-period').value;
+  const metric=document.getElementById('sa-metric').value; // 'units' or 'cost'
+
+  if(!site){
+    document.getElementById('sa-kpis').innerHTML='<div style="color:var(--text3);font-size:13px;padding:10px">Please select a site to view analysis.</div>';
+    return;
+  }
+
+  const allData=getComputed().filter(r=>r.site===site);
+  if(!allData.length){
+    document.getElementById('sa-kpis').innerHTML='<div style="color:var(--text3);font-size:13px;padding:10px">No data for this site yet.</div>';
+    return;
+  }
+
+  const years=[...new Set(allData.map(r=>r.year))].sort();
+  const currentYear=Math.max(...years);
+  const lastYear=currentYear-1;
+
+  // KPIs
+  const cy=allData.filter(r=>r.year===currentYear);
+  const ly=allData.filter(r=>r.year===lastYear);
+  const totalCyU=cy.reduce((a,r)=>a+(r.totalElecUnits||0),0);
+  const totalCyC=cy.reduce((a,r)=>a+(r.totalElecCost||0),0);
+  const totalLyU=ly.reduce((a,r)=>a+(r.totalElecUnits||0),0);
+  const totalLyC=ly.reduce((a,r)=>a+(r.totalElecCost||0),0);
+  const chgU=totalLyU>0?((totalCyU-totalLyU)/totalLyU*100):0;
+  const chgC=totalLyC>0?((totalCyC-totalLyC)/totalLyC*100):0;
+  const allRates=allData.filter(r=>r.finalRatePerUnit>0).map(r=>r.finalRatePerUnit);
+  const avgRate=allRates.length?allRates.reduce((a,b)=>a+b,0)/allRates.length:0;
+
+  const kpiColor=(v)=>v>0?'var(--red)':'var(--green)';
+  const kpiArrow=(v)=>v>0?'↑':'↓';
+  document.getElementById('sa-kpis').innerHTML=`
+    <div class="kpi-card" style="--kpi-color:linear-gradient(90deg,#6366f1,#0ea5e9)">
+      <div class="kpi-icon">⚡</div><div class="kpi-label">${currentYear} Total (kWh)</div>
+      <div class="kpi-value">${fmt(totalCyU)}<span class="kpi-unit">kWh</span></div>
+      <div class="kpi-sub" style="color:${kpiColor(chgU)}">${kpiArrow(chgU)} ${Math.abs(chgU).toFixed(1)}% vs ${lastYear}</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:linear-gradient(90deg,#22c55e,#0ea5e9)">
+      <div class="kpi-icon">💰</div><div class="kpi-label">${currentYear} Total Cost</div>
+      <div class="kpi-value">₹${fmtC(totalCyC)}</div>
+      <div class="kpi-sub" style="color:${kpiColor(chgC)}">${kpiArrow(chgC)} ${Math.abs(chgC).toFixed(1)}% vs ${lastYear}</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:linear-gradient(90deg,#f59e0b,#ef4444)">
+      <div class="kpi-icon">📅</div><div class="kpi-label">${lastYear} Total (kWh)</div>
+      <div class="kpi-value">${fmt(totalLyU)}<span class="kpi-unit">kWh</span></div>
+      <div class="kpi-sub">Previous year benchmark</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:linear-gradient(90deg,#8b5cf6,#ec4899)">
+      <div class="kpi-icon">📊</div><div class="kpi-label">Avg Rate (₹/kWh)</div>
+      <div class="kpi-value">${avgRate.toFixed(2)}<span class="kpi-unit">₹/kWh</span></div>
+      <div class="kpi-sub">All time average</div>
+    </div>`;
+
+  // Current vs Last Year chart (month-by-month Jan–Dec)
+  const getVal=(data,month,field)=>{
+    const rows=data.filter(r=>r.month===month);
+    return rows.reduce((a,r)=>a+(r[field]||0),0);
+  };
+  const field=metric==='units'?'totalElecUnits':'totalElecCost';
+  const cyVals=MONTHS.map(m=>getVal(cy,m,field));
+  const lyVals=MONTHS.map(m=>getVal(ly,m,field));
+
+  document.getElementById('sa-cyl-title').textContent=`${currentYear} vs ${lastYear} — ${metric==='units'?'Consumption (kWh)':'Cost (₹)'}`;
+  destroyChart('saYoyChart');
+  charts.saYoyChart=new Chart(document.getElementById('saYoyChart'),{
+    type:saChartType==='line'?'line':'bar',
+    data:{labels:MONTHS.map(m=>m.slice(0,3)),datasets:[
+      {label:`${currentYear}`,data:cyVals,backgroundColor:'rgba(99,102,241,0.7)',borderColor:'#6366f1',tension:.4,fill:false,pointRadius:4,borderWidth:2},
+      {label:`${lastYear}`,data:lyVals,backgroundColor:'rgba(245,158,11,0.5)',borderColor:'#f59e0b',tension:.4,fill:false,pointRadius:4,borderWidth:2}
+    ]},
+    options:{...LIGHT_OPTS,scales:{
+      x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},
+      y:{ticks:{color:'#94a3b8',font:{size:10},callback:v=>metric==='cost'?'₹'+fmtC(v):fmt(v)},grid:{color:'rgba(0,0,0,0.05)'}}
+    }}
+  });
+
+  // Period breakdown chart
+  const periodAgg=aggregate(allData,period);
+  const pLabels=periodAgg.map(a=>a.label);
+  const pVals=periodAgg.map(a=>metric==='units'?a.totalElecUnits:a.totalElecCost);
+  document.getElementById('sa-period-title').textContent=`${period.charAt(0).toUpperCase()+period.slice(1)} Breakdown`;
+  destroyChart('saPeriodChart');
+  charts.saPeriodChart=new Chart(document.getElementById('saPeriodChart'),{
+    type:'bar',
+    data:{labels:pLabels,datasets:[{label:metric==='units'?'kWh':'₹',data:pVals,
+      backgroundColor:pVals.map((_,i)=>`hsla(${230+i*8},70%,60%,0.75)`),
+      borderColor:pVals.map((_,i)=>`hsl(${230+i*8},70%,50%)`),borderWidth:1.5}]},
+    options:{...LIGHT_OPTS,plugins:{...LIGHT_OPTS.plugins,legend:{display:false}},
+      scales:{x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45},grid:{color:'rgba(0,0,0,0.04)'}},
+        y:{ticks:{color:'#94a3b8',font:{size:9},callback:v=>metric==='cost'?'₹'+fmtC(v):fmt(v)},grid:{color:'rgba(0,0,0,0.04)'}}}}
+  });
+
+  // All-year trend (yearly totals)
+  const yearlyAgg=aggregate(allData,'yearly');
+  destroyChart('saTrendChart');
+  charts.saTrendChart=new Chart(document.getElementById('saTrendChart'),{
+    type:'line',
+    data:{labels:yearlyAgg.map(a=>a.label),
+      datasets:[{label:metric==='units'?'kWh':'₹',data:yearlyAgg.map(a=>metric==='units'?a.totalElecUnits:a.totalElecCost),
+        borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.08)',tension:.4,fill:true,
+        pointBackgroundColor:'#22c55e',pointRadius:5,borderWidth:2}]},
+    options:{...LIGHT_OPTS,plugins:{...LIGHT_OPTS.plugins,legend:{display:false}},
+      scales:{x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},
+        y:{ticks:{color:'#94a3b8',font:{size:10},callback:v=>metric==='cost'?'₹'+fmtC(v):fmt(v)},grid:{color:'rgba(0,0,0,0.04)'}}}}
+  });
+
+  // Detail table
+  const tableData=[...allData].sort((a,b)=>a.year-b.year||MONTHS.indexOf(a.month)-MONTHS.indexOf(b.month));
+  document.getElementById('sa-table-title').textContent=`${site} — Detailed Records (Electricity Only)`;
+  document.getElementById('sa-thead').innerHTML=`<th>Month</th><th>Year</th><th>Elec Units (kWh)</th><th>Elec Cost (₹)</th><th>Rate (₹/kWh)</th><th>Per Day (kWh)</th>`;
+  if(site==='Omaxe') document.getElementById('sa-thead').innerHTML+=`<th>Chiller kVAh</th><th>Chiller kWh</th><th>Total kWh</th>`;
+  document.getElementById('sa-thead').innerHTML+=`<th>Remarks</th>`;
+
+  document.getElementById('sa-tbody').innerHTML=tableData.map(r=>{
+    const base=`<td>${r.month}</td><td>${r.year}</td>
+      <td>${fmt(r.totalElecUnits)}</td><td>₹${fmtC(r.totalElecCost)}</td>
+      <td>${r.finalRatePerUnit>0?r.finalRatePerUnit.toFixed(2):'—'}</td>
+      <td>${r.perDayConsumption>0?r.perDayConsumption.toFixed(1):'—'}</td>`;
+    const extra=site==='Omaxe'?`<td>${r.chillerKvah||0}</td><td>${r.chillerKwh||0}</td><td style="font-weight:800;color:var(--accent)">${fmt(r.totalKwh)}</td>`:'';
+    return `<tr>${base}${extra}<td style="font-size:11px;color:var(--text3)">${r.remarks||'—'}</td></tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════
+// DATA TABLE
+// ══════════════════════════════════════
+function renderTable(){
+  const site=document.getElementById('tbl-site').value;
+  const year=document.getElementById('tbl-year').value;
+  const month=document.getElementById('tbl-month').value;
+  let data=getComputed();
+  if(site!=='ALL') data=data.filter(r=>r.site===site);
+  if(year!=='ALL') data=data.filter(r=>r.year==year);
+  if(month!=='ALL') data=data.filter(r=>r.month===month);
+  data.sort((a,b)=>a.site<b.site?-1:a.year-b.year||MONTHS.indexOf(a.month)-MONTHS.indexOf(b.month));
+  const tbody=document.getElementById('table-body');
+  tbody.innerHTML=data.map(r=>`<tr>
+    <td><span class="tag-site">${r.site}</span></td>
+    <td><span class="tag-floor">${r.floor||'—'}</span></td>
+    <td>${r.month}</td><td>${r.year}</td>
+    <td>${r.prevReading>0?fmt(r.prevReading):''}</td>
+    <td>${r.finalReading>0?fmt(r.finalReading):''}</td>
+    <td>${fmt(r.elecUnits||r.kwh||0)}</td>
+    <td>₹${fmtC(r.elecCost||r.cost||0)}</td>
+    <td>${r.fixedCost>0?'₹'+fmtC(r.fixedCost):''}</td>
+    <td>${r.dgUnits>0?fmt(r.dgUnits):''}</td>
+    <td>${r.dgCost>0?'₹'+fmtC(r.dgCost):''}</td>
+    <td>${fmt(r.totalElecUnits)}</td>
+    <td>₹${fmtC(r.totalElecCost)}</td>
+    <td>${r.finalRatePerUnit>0?r.finalRatePerUnit.toFixed(2):''}</td>
+    <td>${r.days||''}</td>
+    <td>${r.perDayConsumption>0?r.perDayConsumption.toFixed(1):''}</td>
+    <td>
+      <button class="action-btn" title="Edit" onclick="openEdit('${r.site}','${r.month}',${r.year},'${r.floor||''}')">✏️</button>
+      <button class="action-btn" title="Delete" onclick="confirmDelete('${r.site}','${r.month}',${r.year},'${r.floor||''}')">🗑</button>
+    </td>
+  </tr>`).join('');
+}
+
+function exportCSV(){
+  const data=getComputed();
+  const cols=['site','floor','month','year','prevReading','finalReading','elecUnits','elecCost','fixedCost','dgUnits','dgCost','totalElecUnits','totalElecCost','finalRatePerUnit','days','perDayConsumption','remarks'];
+  const csv=[cols.join(','),...data.map(r=>cols.map(c=>r[c]!==undefined?r[c]:0).join(','))].join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='electricity_data.csv';a.click();
+}
+
+// ══════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════
+function fmt(n){return Math.round(n||0).toLocaleString('en-IN');}
+function fmtC(n){return (n||0).toLocaleString('en-IN',{maximumFractionDigits:2});}
+
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.background=type==='warn'?'var(--h-yellow)':'var(--h-green)';
+  t.style.borderColor=type==='warn'?'var(--h-yellow-b)':'var(--h-green-b)';
+  t.style.color=type==='warn'?'var(--h-yellow-t)':'var(--h-green-t)';
+  t.style.display='block';
+  setTimeout(()=>t.style.display='none',2800);
+}
+
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+document.getElementById('current-date').textContent=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+// Force re-seed: clear old data that is missing Excel totals
+(function(){
+  const stored=JSON.parse(localStorage.getItem('elecDataV3')||'[]');
+  const check=stored.find(r=>r.site==='UTC'&&r.year===2025);
+  if(!check||check.totalElecUnitsExcel===undefined){
+    localStorage.removeItem('elecDataV3');
+    records=[];
+  }
+})();
+seedInitialData();
+populateSelects();
+renderOverview();
+</script>
+</body>
+</html>
